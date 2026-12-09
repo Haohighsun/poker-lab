@@ -3,7 +3,7 @@
  * 每次上傳新增一列：時間、裝置、大小、分段數、資料（每格最多 45000 字，超過就往右邊格子接）。
  * 只留最近 KEEP 份，舊的自動刪掉。網頁開啟時讀最後一列。
  */
-const KEY = '改成你自己的密碼';   // ← 一定要改，網頁「雲端同步」填同一組
+// 密碼不寫在程式裡：第一次執行「初始化」會自動產生一組，存在指令碼屬性，並顯示在「設定」工作表 B1。
 const KEEP = 30;                   // 保留幾份歷史
 const SHEET = '同步紀錄';
 const CHUNK = 45000;
@@ -11,7 +11,7 @@ const CHUNK = 45000;
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, err: '格式錯誤' }); }
-  if (!b || b.key !== KEY) return out_({ ok: false, err: '密碼不對' });
+  if (!b || !b.key || b.key !== getKey_()) return out_({ ok: false, err: '密碼不對' });
   if (b.action === 'ping') return out_({ ok: true });
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -33,6 +33,26 @@ function doPost(e) {
     }
     return out_({ ok: false, err: '不認得的動作' });
   } finally { lock.releaseLock(); }
+}
+
+function 初始化() {
+  const k = getKey_();
+  const sh = setupSheet_();
+  sh.getRange('A1:B1').setValues([['密碼（貼到網頁「雲端同步」）', k]]);
+  sheet_();
+  return k;
+}
+
+function getKey_() {
+  const p = PropertiesService.getScriptProperties();
+  let k = p.getProperty('KEY');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); p.setProperty('KEY', k); }
+  return k;
+}
+
+function setupSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName('設定') || ss.insertSheet('設定');
 }
 
 function doGet() { return out_({ ok: true, msg: '浩 Poker 研究室同步端，網頁用 POST 連線' }); }
