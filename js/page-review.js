@@ -253,7 +253,9 @@ PAGES.review = {
     let html = '';
     // 多人攤牌：所選對手在攤牌名單內、且攤牌的對手不只一位時，把所有攤牌手牌一起算
     const sameCards = (a, b) => a.length === b.length && a.every(c => b.includes(c));
-    const sdOthers = ((RV.hand && RV.hand.showdown) || []).filter(x => x.name !== 'Hero' && x.cards && x.cards.length === 2);
+    // GG 會讓已棄牌的人亮牌（2026-12-03 QQ 那手：翻牌前棄牌的 8de7ee47 亮 K8），這些人不算攤牌對手
+    const folded = new Set(((RV.hand && RV.hand.streets) || []).flatMap(st => (st.actions || []).filter(a => a.act === 'fold').map(a => a.who)));
+    const sdOthers = ((RV.hand && RV.hand.showdown) || []).filter(x => x.name !== 'Hero' && !folded.has(x.name) && x.cards && x.cards.length === 2);
     const multi = vc.length === 2 && sdOthers.length >= 2 && sdOthers.some(x => sameCards(x.cards, vc)) && !sdOthers.flatMap(x => x.cards).some(c => hero.includes(c) || board.includes(c));
     if (multi) {
       const t1 = performance.now(), vills = sdOthers.map(x => x.cards), x = equityMulti(hero, vills, board);
