@@ -265,6 +265,25 @@ pre.md{white-space:pre-wrap;background:var(--field);border:1px solid var(--line)
 .n8-seat.has-hud{z-index:6}
 
 .n8-seat .tr-hud>div b{border:2px solid #6b7280;border-radius:50%;min-width:36px;padding:7px 0;font-size:13px}
+.n8-seat.hud-below .tr-hud{top:calc(100% + 4px);bottom:auto}
+.tr-wrap .n8-wrap{padding:80px 64px 66px}
+.tr-wrap .n8-table{aspect-ratio:1.8/1;max-width:480px;margin:0 auto}
+@media(min-width:701px) and (max-height:860px){
+  .tr-wrap .tr-main{padding:10px 16px}
+  .tr-wrap .dr-facts{margin:4px 0}
+  .tr-wrap .dr-facts .stat{padding:6px 10px}
+  .tr-wrap .dr-facts .v{font-size:20px}
+  .tr-wrap .n8-wrap{padding:78px 56px 64px}
+  .tr-wrap .n8-table{aspect-ratio:1.9/1;max-width:464px}
+  .tr-wrap .n8-ava{width:40px;height:40px;font-size:11px}
+  .tr-wrap .n8-seat.me .tr-mycards .pc{width:40px;height:52px;font-size:21px}
+  .tr-wrap .n8-seat .tr-hud{padding:4px 6px}
+  .tr-wrap .n8-seat .tr-hud>div{min-width:34px}
+  .tr-wrap .n8-seat .tr-hud>div b{min-width:32px;padding:5px 0;font-size:12px}
+  .tr-wrap .tr-line{margin:4px 0 6px}
+  .tr-wrap .tr-acts{margin-bottom:6px}
+  .tr-wrap .tr-acts .btn{padding:6px 14px;font-size:15px}
+}
 /* 翻後練習牌桌改用翻前訓練的 N8 版型（2026-12-01） */
 .dr-n8{max-width:760px;padding:92px 40px 70px}
 .dr-n8 .n8-table{aspect-ratio:2.1/1}
