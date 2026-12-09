@@ -112,7 +112,7 @@ PAGES.live = {
     const cfg = S.settings.liveLog || {};
     m.innerHTML = `<h1>現場記帳</h1><p class="sub">手機用「浩 現場記帳」頁記帳 → 按「一鍵備份」下載 CSV → 在這裡按「或選 CSV 檔」選它。也可以跟 Claude 說「備份記帳」。（舊的 Google 試算表連結也還能用。）</p>
       <div class="card"><div class="row" style="align-items:flex-end">
-        <label class="f" style="flex:1;min-width:320px">試算表 CSV 連結（「檔案 → 共用 → 發布到網路」→ 選「紀錄」、CSV）<input id="lvUrl" value="${esc(cfg.url || '')}" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv"></label>
+        <label class="f" style="flex:1;min-width:min(320px,100%)">試算表 CSV 連結（「檔案 → 共用 → 發布到網路」→ 選「紀錄」、CSV）<input id="lvUrl" value="${esc(cfg.url || '')}" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv"></label>
         <button class="btn pri" id="lvLoad">重新載入</button>
         <label class="btn">或選 CSV 檔<input type="file" id="lvFile" accept=".csv,text/csv" hidden></label></div>
         <p class="small faint" id="lvMsg"></p></div>
