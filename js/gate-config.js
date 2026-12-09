@@ -1,0 +1,2 @@
+/* 帳號密碼門設定：只有檢查碼與加密後的同步設定，沒有明文帳密。改密碼請找 Claude 重新產生。 */
+window.GATE_CFG = {"salt": "8C//qIy3H5955MJPygjBUw==", "iter": 200000, "check": "562a5f56b1819fee2ad3f9c7a5cb99aafbedc8cdefc17da7a01f38e0087f2949", "box": {"iv": "cW5WJal9YxhSszhO", "ct": "+zyLkEdepWXLTgtkw4+ylrZwpxo95C8P0EDRfK5iQ2jGr5VlNwzaDzch5/SS4/BZIy3yVE01YD5sCVF56czS7rSdB0EcWN/eAgm4ZF2h+WXMUhIpHeiUtj451JtEqlBelWZ1BUy86pCzAoMhxfYJoKbo+GyudTkZGBZttClyZ6u7YXja8XKWzrSbVI3R9m28+7AW7qgnXItxILJujD5E7uMGx7mR04gZV3inW2JLFrjgn1YlTys="}};

@@ -127,6 +127,7 @@ function go(page, arg) {
 }
 async function boot() {
   await DB.open(); await loadState();
+  if (typeof gateCheck === 'function') await gateCheck(); // 帳號密碼門（js/gate.js）
   if (typeof loadBundle === 'function') await loadBundle(); // 只有 claude.ai 發布版有 bundle.js：自動載入內建範圍
   applyTheme();
   $('#nav').innerHTML = NAV.map(([k, i, l]) => `<button data-p="${k}"><span>${i}</span>${l}</button>`).join('');
@@ -134,5 +135,6 @@ async function boot() {
   $('#storeMode').textContent = DB.mode();
   let start = 'home'; try { start = localStorage.getItem('hps-page') || 'home'; } catch {}
   go(PAGES[start] ? start : 'home');
+  if (window.__gatePull && typeof cloudPull === 'function') { window.__gatePull = false; await cloudPull(true); go(current); } // 新裝置登入後自動拉同步資料
 }
 document.addEventListener('DOMContentLoaded', boot);
