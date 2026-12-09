@@ -1,0 +1,326 @@
+/* 浩 Poker 研究室｜配色取自 coolors 531cb3-944bbb-aa7bc3-cc92c2-dba8ac */
+:root{
+  --p1:#531cb3; --p2:#944bbb; --p3:#aa7bc3; --p4:#cc92c2; --p5:#dba8ac;
+  --bg:#120d1c; --panel:#1b1429; --panel2:#241b36; --line:#382b52;
+  --text:#f3eef8; --muted:#a99cbf; --faint:#6f6488;
+  --accent:var(--p4); --accent-strong:var(--p2);
+  /* 行動顏色：刻意拉開色相，方便判讀頻率 */
+  --raise:#e0607e; --call:#4fbf9f; --fold:#2c2440;--field:#140f20;--side:#1d1230; --allin:#7b3fe4;
+  --good:#4fbf9f; --warn:#f2c46d; --bad:#e0607e;
+  --radius:12px;
+  font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55}
+a{color:var(--p4)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:800;font-size:18px;padding:4px 10px 16px;letter-spacing:.5px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.brand b{background:linear-gradient(90deg,var(--p4),var(--p5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:9px;color:var(--muted);cursor:pointer;margin-bottom:2px}
+.nav button:hover{background:var(--panel2);color:var(--text)}
+.nav button.on{background:linear-gradient(90deg,var(--p1),var(--p2));color:#fff}
+.side .foot{font-size:12px;color:var(--faint);padding:16px 10px}
+main{padding:22px 26px 60px;min-width:0;overflow-wrap:break-word}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 10px}
+h3{font-size:15px;margin:14px 0 6px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.stat{background:var(--panel2);border-radius:10px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:0 0 auto}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:110px}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--p3)}
+textarea{width:100%;min-height:80px;resize:vertical}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--p3)}
+.btn.pri{background:linear-gradient(90deg,var(--p1),var(--p2));border-color:transparent;color:#fff}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.danger{border-color:#6b2b3b;color:#f4a3b4}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);margin:0 4px 4px 0}
+.tag.exact{border-color:#2f6d5d;color:#8fe0c7}
+.tag.approx{border-color:#7a6230;color:var(--warn)}
+.tag.none{border-color:#6b2b3b;color:#f4a3b4}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.small{font-size:12.5px}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--panel)}
+table.t tr.click{cursor:pointer}
+table.t tr.click:hover td{background:var(--panel2)}
+.scroll{max-height:520px;overflow:auto}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.notice{border-left:3px solid var(--warn);background:var(--panel2);padding:9px 12px;border-radius:6px;font-size:13px;color:var(--text);margin:8px 0}
+.notice.info{border-color:var(--p3)}
+.notice.warn{border-color:var(--warn)}
+
+/* 13x13 矩陣 */
+.matrix-wrap{display:grid;grid-template-columns:minmax(300px,600px) 1fr;gap:18px;align-items:start}
+@media(max-width:1000px){.matrix-wrap{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}}
+.matrix{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;user-select:none;aspect-ratio:1/1;max-width:600px}
+.cell{position:relative;border-radius:4px;overflow:hidden;background:var(--fold);display:flex;align-items:center;justify-content:center;font-size:clamp(9px,1.05vw,13px);font-weight:600;cursor:pointer;aspect-ratio:1/1}
+.cell .bar{position:absolute;inset:0;display:flex}
+.cell .bar i{display:block;height:100%}
+.cell span{position:relative;text-shadow:0 1px 2px #000a}
+.cell.hl{outline:2px solid #fff;outline-offset:-1px;z-index:2}
+.cell.empty span{color:var(--faint)}
+.legend{display:flex;gap:14px;font-size:13px;margin:10px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tip{position:fixed;pointer-events:none;z-index:50;background:var(--panel);box-shadow:0 6px 24px #0006;border:1px solid var(--p2);border-radius:9px;padding:9px 11px;font-size:13px;min-width:170px;display:none}
+
+/* 牌 */
+.cards{display:inline-flex;gap:3px}
+.pc{display:inline-block;min-width:26px;text-align:center;padding:1px 4px;border-radius:5px;background:#f4f0f8;color:#222;font-weight:700;font-size:13px}
+.pc.h{color:#c8243f} .pc.d{color:#1f5fd1} .pc.c{color:#1d7a4e} .pc.s{color:#222} /* 四色牌，照 N8／GG 配色（2026-12-01） */
+.street{border-left:3px solid var(--p2);padding:4px 0 4px 12px;margin:10px 0}
+.street .hd{font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.street ul{margin:4px 0;padding-left:18px}
+.hero-act{color:var(--p5);font-weight:600}
+.meter{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--p1),var(--p4))}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--p1);color:#fff;padding:10px 16px;border-radius:9px;z-index:99;opacity:0;transition:.25s}
+.toast.on{opacity:1}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.thumbs figure{margin:0;background:var(--panel2);border-radius:8px;overflow:hidden;font-size:12px}
+.thumbs img{width:100%;display:block;cursor:zoom-in}
+.thumbs figcaption{padding:6px 8px}
+.chart{width:100%;height:220px}
+.hidden{display:none!important}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--p2);border-radius:14px;max-width:760px;width:92vw}
+dialog::backdrop{background:#000a}
+pre.md{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;max-height:420px;overflow:auto}
+
+[data-light="1"] .cell span{text-shadow:none;color:#1b2530}
+[data-light="1"] .cell.has span{color:#fff;text-shadow:0 1px 2px #0007}
+[data-light="1"] .brand b{background:linear-gradient(90deg,var(--p1),var(--p4));-webkit-background-clip:text;background-clip:text}
+
+/* 點選選牌盤 */
+.pick-wrap{position:relative}
+.cardfield{min-height:38px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:14px}
+.cardfield:hover,.cardfield:focus{border-color:var(--p3);outline:none}
+.cardfield .pc{font-size:15px;padding:2px 6px}
+.picker{position:absolute;top:100%;left:0;z-index:40;margin-top:4px;background:var(--panel);border:1px solid var(--p2);border-radius:12px;padding:10px;box-shadow:0 10px 30px #0008;width:max-content;max-width:94vw;color:var(--text)}
+.pk-row{display:grid;grid-template-columns:repeat(13,minmax(30px,1fr));gap:4px;margin-bottom:4px}
+.pk{border:2px solid transparent;cursor:pointer;font-size:14px;padding:6px 0;min-width:30px}
+.pk:hover{border-color:var(--p3)}
+.pk.on{border-color:var(--p1);box-shadow:0 0 0 2px var(--p4);transform:translateY(-1px)}
+.pk:disabled{opacity:.2;cursor:not-allowed}
+.pk[data-full]{opacity:.55}
+
+/* 翻前訓練 */
+.tr-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:1000px){.tr-wrap{grid-template-columns:1fr}}
+.tr-table{display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));gap:6px;margin:12px 0;padding:14px;border-radius:18px;background:var(--panel2);border:1px solid var(--line)}
+.tr-seat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-width:0;text-align:center;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.tr-seat b{color:var(--text);font-size:13px}
+.tr-seat.act{border-color:var(--p3)}
+.tr-seat.me{border:2px solid var(--p2);background:var(--p1);color:#fff}
+.tr-seat.me b{color:#fff}
+.tr-line{margin:6px 0 10px}
+.tr-hand{display:flex;align-items:center;gap:12px;font-size:28px;margin:10px 0 14px}
+.tr-hand .pc{font-size:30px;padding:8px 12px}
+.tr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tr-acts .btn{font-size:16px;padding:10px 18px;min-width:96px}
+.tr-res{font-size:16px;margin:6px 0}
+.tr-mx{max-width:420px}
+.tr-mx .cell{font-size:clamp(8px,.8vw,11px)}
+.tr-hist{display:grid;grid-template-columns:46px 1fr 20px;gap:6px;padding:2px 0;border-bottom:1px solid var(--line)}
+.tr-hist.ok span:last-child{color:var(--call)}.tr-hist.bad span:last-child{color:var(--raise)}
+
+/* 我的範圍表：來源標記 */
+.cell.mk-adj{outline:2px solid var(--p4);outline-offset:-2px;z-index:1}
+.cell.mk-adj::after{content:'✎';position:absolute;top:0;right:2px;font-size:9px;color:#fff;text-shadow:0 1px 2px #000}
+.cell.mk-inf{outline:2px dashed var(--text);outline-offset:-3px}
+.mk-key{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--fold)}
+.mk-key.adj{outline:2px solid var(--p4);outline-offset:-2px}
+.mk-key.inf{outline:2px dashed var(--text);outline-offset:-3px}
+
+.tr-story{margin:4px 0 0 18px;padding:0}
+.tr-story li{margin:2px 0}
+
+/* 手機版（2026-11-25，Antigravity 體檢 10a～10c） */
+.xscroll{overflow-x:auto;max-width:100%}
+.picker{overflow-x:auto}
+.row>span{flex:0 1 auto;min-width:0} /* 長說明文字可折行，不撐寬整頁 */
+@media(max-width:700px){
+  main{padding:14px 12px 60px}
+  .tr-table{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));padding:10px}
+  .pk-row{grid-template-columns:repeat(13,minmax(0,1fr));gap:2px}
+  .pk{min-width:0;font-size:12px;padding:5px 0}
+  .picker{padding:6px;max-width:calc(100vw - 24px)}
+  /* 側邊選單改成頂端一排可左右滑的按鈕 */
+  .side{padding:8px 8px 6px;position:sticky;top:0;z-index:30;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:2px 6px 6px;font-size:15px}
+  .brand small,.side .foot{display:none}
+  .nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:7px 11px;margin:0;font-size:14px}
+}
+
+/* 翻後情境練習（2026-12-01）：位置、籌碼放大上色；動作裡的牌用牌面圖示 */
+.dr-facts{gap:8px;margin:6px 0}.dr-fact{flex:1;min-width:120px}.dr-fact .v{font-size:22px;font-weight:700}
+.dr-lines li{margin:4px 0;line-height:1.9}
+/* 情境練習迷你牌桌（2026-12-01） */
+.dr-table{position:relative;max-width:620px;height:210px;margin:24px auto 30px;border-radius:50%/48%;background:radial-gradient(ellipse at center,#23704c 0%,#14482f 70%,#0e3523 100%);border:7px solid #5b3c24;box-shadow:inset 0 0 18px #0008}
+.dr-seat{position:absolute;left:50%;transform:translateX(-50%);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:4px 12px;text-align:center;font-size:13px;white-space:nowrap;box-shadow:0 3px 10px #0006}
+.dr-seat.top{top:-20px;border-color:var(--bad)} .dr-seat.bot{bottom:-22px;border-color:var(--good)}
+.dr-seat .pos{font-weight:800;font-size:15px} .dr-seat.top .pos{color:var(--bad)} .dr-seat.bot .pos{color:var(--good)}
+.dr-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.dr-center .cards .pc{font-size:18px;padding:3px 7px;margin:0 2px}
+.dr-pot{color:#fbbf24;font-weight:800;font-size:15px;margin-top:6px} .dr-bet{color:#f59e0b;font-weight:700;font-size:13px}
+.act{display:inline-block;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;margin:0 2px;color:#111;line-height:1.6}
+.act.bet{background:#22c55e} .act.call{background:#60a5fa} .act.fold{background:#ef4444;color:#fff} .act.allin{background:#f59e0b} .act.check{background:#9ca3af}
+.dr-vs{display:flex;gap:8px;margin-top:10px} .dr-vs>div{flex:1;text-align:center;padding:8px;border-radius:8px;background:var(--panel2);font-weight:700}
+
+.dr-fact-row{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.dr-stack{font-size:20px;font-weight:700;color:var(--text)}.dr-stack span{font-size:12px;font-weight:400;color:var(--muted);margin-right:6px}
+
+/* 翻前訓練牌桌（2026-12-01） */
+.tr-felt-wrap{padding:34px 70px 70px;max-width:760px;margin:6px auto 4px}
+.tr-felt{position:relative;aspect-ratio:2/1;border-radius:50%;background:radial-gradient(ellipse at center,#23704c 0%,#14482f 70%,#0e3523 100%);border:8px solid #5b3c24;box-shadow:inset 0 0 22px #0009,0 6px 18px #0006}
+.tr-mid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.trs{position:absolute;transform:translate(-50%,-50%);min-width:78px;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:3px 8px;text-align:center;font-size:12px;box-shadow:0 3px 10px #0006;white-space:nowrap}
+.trs .pos{font-weight:800;font-size:14px;color:var(--text)}
+.trs.folded{opacity:.45}.trs.wait{opacity:.7}
+.trs.acted{border-color:var(--bad)}.trs.acted .pos{color:var(--bad)}
+.trs.me{border-color:var(--good);background:var(--panel2);z-index:2;padding:5px 10px}.trs.me .pos{color:var(--good);font-size:16px}
+.tr-mycards .pc{font-size:24px;padding:4px 8px;margin:3px 2px 0}
+.tr-dbtn{display:inline-block;width:16px;height:16px;line-height:16px;border-radius:50%;background:#f4f0f8;color:#111;font-size:10px;font-style:normal;font-weight:800;vertical-align:middle}
+.tr-acts .btn{border-width:2px;font-weight:700}
+.tr-acts .tra-r{border-color:#22c55e;color:#22c55e}.tr-acts .tra-c{border-color:#60a5fa;color:#60a5fa}.tr-acts .tra-a{border-color:#f59e0b;color:#f59e0b}.tr-acts .tra-f{border-color:#ef4444;color:#ef4444}
+.tr-acts .btn:not(:disabled):hover{filter:brightness(1.25)}
+.tr-acts .btn.picked{color:#111}.tr-acts .tra-r.picked{background:#22c55e}.tr-acts .tra-c.picked{background:#60a5fa}.tr-acts .tra-a.picked{background:#f59e0b}.tr-acts .tra-f.picked{background:#ef4444;color:#fff}
+.tr-acts .kbd{display:inline-block;min-width:16px;font-size:11px;opacity:.7;border:1px solid currentColor;border-radius:4px;margin-right:4px}
+.tr-vs .pos{color:var(--good)}.tr-vs .neg{color:var(--bad)}
+@media(max-width:700px){.tr-felt-wrap{padding:28px 40px 60px}.trs{min-width:56px;font-size:10px;padding:2px 4px}.trs .pos{font-size:12px}.tr-mycards .pc{font-size:18px}}
+
+.tr-hud{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);display:flex;gap:2px;background:#1b1d22f2;border:1px solid #3a3d45;border-radius:8px;padding:3px 4px;white-space:nowrap;box-shadow:0 2px 8px #000a}
+.tr-hud>div{display:flex;flex-direction:column;align-items:center;min-width:30px}
+.tr-hud b{font-size:11px;line-height:1.2;color:#f3f4f6}.tr-hud>div+div b{border:1.5px solid #4b5563;border-radius:50%;min-width:28px;padding:3px 0;font-size:10px}
+.tr-hud i{font-style:normal;font-size:9px;color:#9ca3af;line-height:1.3}
+.tr-hudadv{border-left:4px solid #f59e0b;margin:8px 0}
+
+/* 翻前訓練牌桌 N8 風格（2026-12-01） */
+.n8-wrap{max-width:860px;margin:4px auto 0;padding:48px 64px 34px}
+.n8-table{position:relative;aspect-ratio:2.05/1}
+.n8-felt{position:absolute;inset:0;border-radius:999px;background:radial-gradient(ellipse at 50% 45%,#2f8f4e 0%,#237a40 45%,#1a5e31 80%,#164f29 100%);border:14px solid #1c1f24;box-shadow:0 0 0 2px #3b4048,inset 0 0 0 2px #0f3d20,inset 0 0 40px #0007,0 10px 30px #000a}
+.n8-mid{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.n8-pot{display:inline-block;background:#0d2e19cc;border:1px solid #0b2614;border-radius:6px;padding:2px 18px;color:#fde047;font-weight:700;font-size:15px}
+.n8-need{color:#fbbf24;font-weight:700;font-size:13px;margin-top:4px}.n8-info{color:#bfe3cb;font-size:11px;margin-top:3px;opacity:.8}
+.n8-seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:none;border:0;box-shadow:none;padding:0;min-width:0;z-index:2}
+.n8-ava{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4b5563,#1f2937);border:2px solid #6b7280;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#e5e7eb;margin-bottom:-8px;z-index:1}
+.n8-plate{background:#14161b;border:1px solid #3a3f47;border-radius:7px;padding:2px 10px;text-align:center;min-width:76px;position:relative;z-index:2}
+.n8-plate .pos{font-size:12px;font-weight:700;color:#f3f4f6}.n8-stk{font-size:13px;font-weight:700;color:#60a5fa}
+.n8-act{margin-top:2px;font-size:11px}
+.n8-seat.folded{opacity:.45}.n8-seat.wait{opacity:.75}
+.n8-seat.acted .n8-plate{border-color:#ef4444}.n8-seat.acted .n8-ava{border-color:#ef4444}
+.n8-seat.me .n8-plate{border:2px solid #34d399;background:#0f1d17}.n8-seat.me .pos{color:#34d399}
+.n8-seat.me .tr-mycards{margin-bottom:-6px;z-index:1}.n8-seat.me .tr-mycards .pc{font-size:24px;padding:6px 8px;box-shadow:0 3px 8px #0009}
+.n8-bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;color:#f9fafb;font-size:12px;font-weight:700;white-space:nowrap;z-index:1}
+.n8-bet i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#fde68a 30%,#d97706 32%,#d97706 60%,#fef3c7 62%);box-shadow:0 1px 2px #000a}
+.n8-dbtn{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fde047;color:#111;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #000a;z-index:1}
+.n8-seat .tr-hud{bottom:calc(100% + 2px)}
+@media(max-width:700px){.n8-wrap{padding:40px 30px 30px}.n8-ava{width:36px;height:36px;font-size:10px}.n8-plate{min-width:54px;padding:1px 4px}.n8-plate .pos,.n8-stk{font-size:10px}.n8-seat.me .tr-mycards .pc{font-size:16px}}
+
+/* 牌面仿 N8（2026-12-01）：四色實心底、白字；大牌左上角小字 */
+.pc{background:linear-gradient(160deg,#3a3a3a,#1f1f1f);color:#fff!important;border:1px solid #ffffff33;text-shadow:0 1px 1px #0006}
+.pc.h{background:linear-gradient(160deg,#e0354f,#b01e35)}.pc.d{background:linear-gradient(160deg,#2f74e0,#1b4fb0)}.pc.c{background:linear-gradient(160deg,#2aa05a,#16743b)}.pc.s{background:linear-gradient(160deg,#454545,#1c1c1c)}
+.bigcards .pc{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;width:44px;height:60px;padding:0 0 6px;font-size:24px;border-radius:6px;border:2px solid #ffffffcc;box-shadow:0 3px 8px #0009;margin:0 2px}
+.bigcards .pc::before{content:attr(data-r);position:absolute;top:2px;left:4px;font-size:11px;line-height:1}
+.dr-center.bigcards .pc{width:38px;height:52px;font-size:20px}
+.n8-seat.me{background:none;border:0;padding:0;box-shadow:none;z-index:3}
+.n8-seat.me .tr-mycards .pc{width:46px;height:62px;font-size:24px;padding:0 0 6px}
+.n8-table{aspect-ratio:1.85/1}.n8-wrap{padding:62px 70px 40px}
+.n8-plate{display:flex;flex-direction:column;align-items:center}
+.n8-plate .n8-dbtn{position:absolute;right:-12px;top:50%;transform:translateY(-50%);left:auto}
+.n8-dbtn{width:18px;height:18px;border-radius:50%;background:#fde047;color:#111;font-size:11px;font-weight:900;font-style:normal;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #000a}
+.n8-seat .tr-hud{padding:2px 3px}.n8-seat .tr-hud>div{min-width:24px}.n8-seat .tr-hud>div+div b{min-width:22px;padding:2px 0;font-size:9px}.n8-seat .tr-hud i{font-size:8px}
+/* 翻後練習牌桌也換成 N8 配色（2026-12-01） */
+.dr-table{border-radius:999px;background:radial-gradient(ellipse at 50% 45%,#2f8f4e 0%,#237a40 45%,#1a5e31 80%,#164f29 100%);border:12px solid #1c1f24;box-shadow:0 0 0 2px #3b4048,inset 0 0 0 2px #0f3d20,inset 0 0 40px #0007,0 10px 30px #000a}
+.dr-seat{background:#14161b;border-color:#3a3f47}
+.dr-pot{display:inline-block;background:#0d2e19cc;border-radius:6px;padding:1px 14px;color:#fde047}
+/* HUD 放大（2026-12-01 承浩：復盤看久眼睛累） */
+.n8-seat .tr-hud{gap:4px;padding:5px 7px;border-radius:10px;border:1px solid #4b5563;background:#14161bf5;bottom:calc(100% + 4px)}
+.n8-seat .tr-hud>div{min-width:38px}
+.n8-seat .tr-hud b{font-size:15px}
+.n8-seat .tr-hud>div+div b{min-width:36px;padding:7px 0;font-size:13px;border-width:2px;border-color:#6b7280}
+.n8-seat .tr-hud i{font-size:11px;color:#cbd5e1;margin-top:1px}
+.n8-wrap{padding-top:96px}
+@media(max-width:700px){.n8-seat .tr-hud>div{min-width:26px}.n8-seat .tr-hud b{font-size:11px}.n8-seat .tr-hud>div+div b{min-width:24px;padding:4px 0;font-size:10px}.n8-seat .tr-hud i{font-size:9px}}
+/* 側邊座位上下太近，HUD 蓋到隔壁名牌：牌桌拉高、有 HUD 的座位疊在最上層（2026-12-01） */
+.n8-table{aspect-ratio:1.5/1}
+.n8-seat.has-hud{z-index:6}
+
+.n8-seat .tr-hud>div b{border:2px solid #6b7280;border-radius:50%;min-width:36px;padding:7px 0;font-size:13px}
+/* 翻後練習牌桌改用翻前訓練的 N8 版型（2026-12-01） */
+.dr-n8{max-width:760px;padding:92px 40px 70px}
+.dr-n8 .n8-table{aspect-ratio:2.1/1}
+.dr-mid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:8px}
+.dr-mid .bigcards .pc{width:46px;height:62px;font-size:24px}
+.dr-pre{color:#cfe9da;font-weight:800;letter-spacing:4px;font-size:18px}
+.dr-n8 .n8-bet{font-size:14px;transform:translate(-50%,-50%);background:#0d2e19cc;border-radius:999px;padding:2px 10px}
+.dr-hudtext{font-size:12px;color:#e5e7eb;padding:4px 10px}
+.dr-mid{top:56%}
+/* 情境練習：每個動作不同顏色（2026-12-01 承浩：全綠沒有分辨性） */
+.act.bsmall{background:#2dd4bf}.act.bbig{background:#f97316;color:#111}
+#drBtns .btn{border-width:2px;font-weight:700;font-size:15px;padding:9px 16px}
+#drBtns .btn[data-a=fold]{border-color:#ef4444;color:#ef4444}
+#drBtns .btn[data-a=call]{border-color:#60a5fa;color:#60a5fa}
+#drBtns .btn[data-a=raise]{border-color:#22c55e;color:#22c55e}
+#drBtns .btn[data-a=check]{border-color:#9ca3af;color:#d1d5db}
+#drBtns .btn[data-a=bsmall]{border-color:#2dd4bf;color:#2dd4bf}
+#drBtns .btn[data-a=bbig]{border-color:#f97316;color:#f97316}
+#drBtns .btn.pri{color:#111}
+#drBtns .btn.pri[data-a=fold]{background:#ef4444;color:#fff}#drBtns .btn.pri[data-a=call]{background:#60a5fa}#drBtns .btn.pri[data-a=raise]{background:#22c55e}
+#drBtns .btn.pri[data-a=check]{background:#9ca3af}#drBtns .btn.pri[data-a=bsmall]{background:#2dd4bf}#drBtns .btn.pri[data-a=bbig]{background:#f97316}
+/* 手機版情境練習牌桌（2026-12-02 承浩：手機太擠、公牌蓋到座位）：不用橢圓定位，改成由上而下排：對手 → 下注 → 公牌＋底池 → 你的手牌 */
+@media(max-width:700px){
+  .dr-n8{padding:0;margin:8px 0 4px;max-width:none}
+  .dr-n8 .n8-table{aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 16px}
+  .dr-n8 .n8-felt{border-radius:28px;border-width:8px}
+  .dr-n8 .n8-seat,.dr-n8 .n8-bet,.dr-n8 .dr-mid{position:relative;left:auto!important;top:auto!important;transform:none!important}
+  .dr-n8 .n8-seat .tr-hud{position:static;transform:none;margin-bottom:6px}
+  .dr-n8 .n8-seat .tr-hud>div{min-width:40px}.dr-n8 .n8-seat .tr-hud>div b{min-width:34px;padding:6px 0;font-size:12px}.dr-n8 .n8-seat .tr-hud i{font-size:10px}
+  .dr-n8 .n8-ava{width:40px;height:40px;font-size:12px}
+  .dr-n8 .n8-plate .pos,.dr-n8 .n8-stk{font-size:12px}
+  .dr-n8 .n8-bet{font-size:13px}
+  .dr-mid{gap:6px}
+  .dr-mid .bigcards .pc{width:38px;height:52px;font-size:20px;margin:0 1px}
+  .dr-n8 .n8-seat.me .tr-mycards .pc{width:42px;height:56px;font-size:22px}
+  .dr-n8 .n8-seat.me .tr-mycards{margin-bottom:-4px}
+}
+/* 手機版翻前訓練牌桌（2026-12-02 承浩）：桌機橢圓桌、手機座位清單，用 CSS 切換 */
+.trm{display:none}
+@media(max-width:700px){
+  .tr-wrap .n8-wrap,#main .n8-wrap:not(.dr-n8){display:none}
+  .trm{display:block;margin:8px 0}
+  .trm-pot{display:flex;flex-wrap:wrap;gap:6px 14px;background:#0d2e19;border:1px solid #1f6b3b;border-radius:10px;padding:8px 12px;color:#bfe3cb;font-size:14px}
+  .trm-pot b{color:#fde047}
+  .trm-list{margin-top:6px;border:1px solid #2a2f37;border-radius:10px;overflow:hidden}
+  .trm-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 10px;border-top:1px solid #23272e;background:#14161b}
+  .trm-row:first-child{border-top:0}
+  .trm-pos{font-weight:800;font-size:14px;color:#e5e7eb;min-width:58px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+  .trm-pos .n8-dbtn{position:static;transform:none;width:16px;height:16px;font-size:10px}
+  .trm-act{font-size:14px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+  .trm-n{color:#fbbf24;font-weight:800;margin-right:2px}
+  .trm-stk{font-size:13px;font-weight:700;color:#60a5fa;text-align:right;white-space:nowrap}
+  .trm-stk small{display:block;color:#fde047;font-weight:600;font-size:11px}
+  .trm-hud{grid-column:2/4;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:#9ca3af}
+  .trm-hud b{color:#f3f4f6}
+  .trm-row.acted{background:#1c1517}.trm-row.acted .trm-pos{color:#fca5a5}
+  .trm-row.folded{padding:4px 10px;opacity:.5}.trm-row.folded .trm-pos{font-size:12px;font-weight:600}
+  .trm-row.wait{opacity:.8}
+  .trm-row.me{background:#0f1d17;border-top:2px solid #34d399;border-bottom:2px solid #34d399}.trm-row.me .trm-pos{color:#34d399}
+  .trm-row.me .bigcards .pc{width:38px;height:52px;font-size:20px}
+  .trm-turn{color:#34d399;font-weight:700}
+  .trm-info{font-size:11px;color:#9ca3af;margin-top:4px}
+}
