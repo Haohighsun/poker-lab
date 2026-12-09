@@ -170,13 +170,17 @@ async function importData(data) {
   // 其他設定：訓練成績取題數多的、現場記帳取較新的；配色等偏好只在這台瀏覽器還沒設定時才還原，不蓋掉現有的
   const SET_ZH = { trainStat: '訓練成績與錯題本', liveLog: '現場記帳', theme: '配色', trainCfg: '訓練篩選' }, got = [];
   for (const [k, v] of Object.entries(data.settings || {})) {
-    if (k === 'myAdj' || v == null) continue;
+    if (k === 'myAdj' || k === 'liveSessions' || v == null) continue;
     const o = S.settings[k];
     const take = k === 'trainStat' ? (v.n || 0) > (o?.n || 0)
       : k === 'liveLog' ? !o || (v.at || '') > (o.at || '')
       : o == null;
     if (take) { await setSetting(k, v); got.push(SET_ZH[k] || k); }
   }
+  // 現場記帳場次：逐場合併，較新的為準（刪除是 deleted 標記，也照這個規則傳過去）
+  if (data.settings?.liveSessions && typeof data.settings.liveSessions === 'object') { const cur = { ...(S.settings.liveSessions || {}) }; let n = 0;
+    for (const [id, x] of Object.entries(data.settings.liveSessions)) { if (!x || typeof x !== 'object') continue; const o = cur[id]; if (!o || (x.updatedAt || '') > (o.updatedAt || '')) { cur[id] = x; n++; } }
+    if (n) { await setSetting('liveSessions', cur); msg += `、現場記帳 ${n} 場`; } }
   if (got.length) { msg += `、設定：${got.join('、')}`; if (got.includes('配色')) applyTheme(); }
   await loadState();
   return msg;
