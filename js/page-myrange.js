@@ -19,7 +19,7 @@ PAGES.myrange = {
     const groups = [...new Set(S.ranges.filter(r => r.grid).map(navGroup))].sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }));
     if (!groups.includes(MR.g)) MR.g = groups.find(g => g.startsWith('浩CASH')) || groups[0] || '';
     const rs = mrRanges(); let r = rs.find(x => x.id === MR.id) || rs[0];
-    if (!r) { m.innerHTML = `<h1>我的範圍表</h1><div class="card"><p class="muted">還沒有範圍。到「設定與備份」匯入 N8\\GTO截圖 的範圍 JSON（含「浩CASH範圍_前注推論.json」）。</p></div>`; return; }
+    if (!r) { m.innerHTML = `<h1>我的範圍表</h1><div class="card"><p class="muted">還沒有範圍。到「設定與備份」匯入範圍 JSON 備份後即可查看。</p></div>`; return; }
     MR.id = r.id;
     const base = r.baseId ? S.ranges.find(x => x.id === r.baseId) : null, g = mergedGrid(r), adj = myAdjAll()[r.id] || {};
     const marks = Object.fromEntries(ALL_HANDS.map(h => [h, mrMark(r, base, h)]));

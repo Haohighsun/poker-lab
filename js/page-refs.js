@@ -53,7 +53,7 @@ PAGES.refs = {
           <label class="btn">選其他資料夾（如 00-POKER資料）<input type="file" id="rDir3" webkitdirectory multiple hidden></label>
           ${S.refs.length ? '<button class="btn danger sm" id="rClear">清空索引</button>' : ''}
         </div>
-        <p class="small muted" style="margin-top:8px">建議：<code>C:\\承浩工作夾\\Obsidian資料庫\\wiki\\撲克</code>（書卡 75 張、紅線、復盤）＋ <code>C:\\承浩工作夾\\N8</code>（218 張翻前 GTO 截圖、書籍 PDF）。</p>
+        <p class="small muted" style="margin-top:8px">建議選擇本機 Markdown 撲克筆記資料夾（書卡、紅線、復盤），以及存放 GTO 截圖與書籍 PDF 的資料夾。</p>
       </div>
       <div class="row" style="margin-bottom:12px">${Object.entries(REF_KINDS).map(([k, l]) => `<button class="btn ${refKind === k ? 'pri' : ''}" data-rk="${k}">${l}（${cnt(k)}）</button>`).join('')}
         <input id="rQ" placeholder="搜尋標題、路徑、手牌（例：A5、推棄、ICM）" value="${esc(refQ)}" style="flex:1;min-width:220px"></div>

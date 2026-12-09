@@ -135,7 +135,7 @@ PAGES.settings = {
         <p class="small muted">可匯入：本工具的備份，或<b>浩 Poker Lab</b> 匯出的 JSON（它的 records 會原樣併入紀錄庫，同 id 以較新的為準）。</p>
         <div id="bkMsg"></div></div>
       ${typeof cloudCardHTML === 'function' ? cloudCardHTML() : ''}
-      <div class="card"><h2>關於</h2><p class="small">${APP.name} v${APP.version}｜程式在 <code>Obsidian資料庫\\tools\\hao-poker-studio</code>｜有設雲端同步才會連到你自己的 Google 試算表。</p></div>`;
+      <div class="card"><h2>關於</h2><p class="small">${APP.name} v${APP.version}｜網路公開版，資料儲存在本機瀏覽器（IndexedDB）｜有設雲端同步才會連到你自己的 Google 試算表。</p></div>`;
     $$('[data-th]').forEach(b => b.onclick = async () => { await setSetting('theme', { preset: b.dataset.th }); applyTheme(); go('settings'); });
     $('#thApply').onclick = async () => { const p = parsePalette($('#thIn').value); if (!p) return toast('找不到 4 個以上的六碼色碼'); await setSetting('theme', { preset: 'violet', custom: p, customSrc: $('#thIn').value.trim() }); applyTheme(); go('settings'); };
     const exp = async withHands => {

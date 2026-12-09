@@ -32,7 +32,7 @@ PAGES.hands = {
     const all = S.hands;
     m.innerHTML = `
       <h1>牌譜庫</h1>
-      <p class="sub">選 N8 資料夾（例：<code>C:\\承浩工作夾\\N8</code>），會讀取裡面所有 GG 文字牌譜。<b>只讀取，不會修改或搬動原檔</b>；解析結果存在這個瀏覽器。</p>
+      <p class="sub">選擇 N8 / GG 匯出的手牌歷史資料夾或 <code>.txt</code> 文字牌譜檔。<b>只讀取，不會修改或搬動原檔</b>；解析結果存在這個瀏覽器。</p>
       <div class="card row">
         <label class="btn pri">選擇牌譜資料夾<input type="file" id="hDir" webkitdirectory multiple hidden></label>
         <label class="btn">或選幾個 .txt 檔<input type="file" id="hFiles" accept=".txt" multiple hidden></label>
@@ -42,7 +42,7 @@ PAGES.hands = {
       ${all.length ? `
       <div class="grid g4" id="hTop"></div>
       <div class="card"><h2>各位置數據 <span class="tag exact">從牌譜直接計算</span></h2><div id="hPos"></div>
-        <p class="small faint">VPIP＝翻前主動入池（跟注或加注，不含大盲過牌）；PFR＝翻前加注。BB/100 樣本少時波動極大，918 手不足以判斷勝率。</p></div>
+        <p class="small faint">VPIP＝翻前主動入池（跟注或加注，不含大盲過牌）；PFR＝翻前加注。BB/100 在手數少時波動極大，樣本不足時無法拿來判斷真實勝率。</p></div>
       <div class="card">
         <div class="row">
           <label class="f">賽制<select id="hfFormat"><option value="">全部</option><option>CASH</option><option>MTT</option></select></label>
@@ -54,7 +54,7 @@ PAGES.hands = {
           <label class="row small"><input type="checkbox" id="hfFlop"> 只看有看到翻牌</label>
         </div>
       </div>
-      <div class="card"><div id="hList"></div></div>` : `<div class="notice info">還沒有牌譜。本機目前偵測到：<br>• <code>N8\\000001a1-d0ed-…\\</code> 2026-11-12 Cash 918 手<br>• <code>N8\\01_手牌歷史\\MTT_GGPoker\\</code> 2024-11～12 MTT 34 檔<br>選 <code>N8</code> 整個資料夾即可一次讀入（圖片、PDF 會自動略過）。</div>`}`;
+      <div class="card"><div id="hList"></div></div>` : `<div class="notice info">還沒有匯入任何牌譜。<br>請點上方「選擇牌譜資料夾」或「或選幾個 .txt 檔」，選取 N8 / GG 匯出的手牌歷史（<code>.txt</code>）即可一次讀入並解析（圖片、PDF 等非牌譜檔會自動略過）。</div>`}`;
     const load = async files => { $('#hMsg').textContent = '讀取中…'; const r = await readHandFiles(files); toast(`新增 ${r.added} 手（讀 ${r.files} 個 txt${r.bad ? `，${r.bad} 手無法解析` : ''}）`); go('hands'); };
     $('#hDir').onchange = e => load(e.target.files);
     $('#hFiles').onchange = e => load(e.target.files);

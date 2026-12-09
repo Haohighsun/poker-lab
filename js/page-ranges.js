@@ -69,7 +69,7 @@ function navSyncFrom(r) { if (r && Array.isArray(r.line)) { RNAV.g = navGroup(r)
 function navHTML() {
   const groups = {}; S.ranges.filter(r => Array.isArray(r.line)).forEach(r => { const g = navGroup(r); groups[g] = (groups[g] || 0) + 1; });
   const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }));
-  if (!keys.length) return `<div class="card"><h2 style="margin:0">行動列導覽</h2><p class="small muted">還沒有帶「行動順序」的範圍。到「設定與備份」匯入 N8\\GTO截圖 裡的 GTO 範圍 JSON 後就能用。</p></div>`;
+  if (!keys.length) return `<div class="card"><h2 style="margin:0">行動列導覽</h2><p class="small muted">還沒有帶「行動順序」的範圍。到「設定與備份」匯入 GTO 範圍 JSON 備份後就能用。</p></div>`;
   if (!groups[RNAV.g]) { RNAV.g = keys[0]; RNAV.line = []; RNAV.hero = ''; }
   const [fmt, np] = RNAV.g.split('|'); const seats = seatsFor(+np), rs = navRanges(), k = lineKey(RNAV.line);
   const O = navOpts(), avail = new Set([...O.data, ...O.kids.keys()]);
@@ -198,7 +198,7 @@ PAGES.ranges = {
               <button class="btn danger" id="rgDel">刪除</button>
             </div>
           </div>
-          <div class="card" id="rgDetail"><h2>點一格看細節</h2><p class="muted small">顯示組合數、頻率，以及你在 N8\\02_GTO分析 的截圖筆記（需先在「本機參考資料」載入）。</p></div>
+          <div class="card" id="rgDetail"><h2>點一格看細節</h2><p class="muted small">顯示組合數、頻率，以及你已索引的 GTO 截圖筆記（需先在「本機參考資料」載入）。</p></div>
           <div class="card"><h2>已存範圍（${S.ranges.length}）</h2><div class="scroll" style="max-height:300px">${rangeList()}</div></div>
         </div>
       </div>`;
