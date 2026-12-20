@@ -90,8 +90,12 @@ PAGES.hands = {
     $('#hList').innerHTML = `<div class="row" style="margin-bottom:10px">${sb('loss', '🔻 虧最多')}${sb('win', '🔺 盈最多')}${sb('pot', '💰 底池最大')}${sb('date', '🕒 最新')}
         <span class="small muted">符合 ${rows.length} 手${rows.length > 300 ? '（顯示前 300 手）' : ''}，點一列開復盤</span></div>
       <div class="scroll"><table class="t"><tr><th>日期</th><th>賽制</th><th>位置</th><th>手牌</th><th>有效BB</th><th>情境</th><th>公牌</th><th style="cursor:pointer;color:var(--p4)" id="hSortRes" title="點一下切換：虧最多／盈最多">結果BB${arrow}</th></tr>
-      ${shown.map(h => `<tr class="click" data-k="${esc(h.key)}"><td>${h.date} <span class="faint">${h.time.slice(0, 5)}</span></td><td>${h.format}${h.format === 'MTT' ? ' <span class="faint small">' + esc(h.tourney.slice(0, 14)) + '</span>' : ''}</td><td>${h.heroPos}</td><td>${cardsHTML(h.heroCards)}</td><td>${r1(h.effBB)}</td><td>${h.spot}</td><td>${h.sawFlop || h.board.length ? cardsHTML(h.board) : '<span class="faint">—</span>'}</td><td class="${h.heroNetBB >= 0 ? 'pos' : 'neg'}">${h.heroNetBB > 0 ? '+' : ''}${r1(h.heroNetBB)}</td></tr>`).join('')}</table></div>`;
-    $$('#hList tr[data-k]').forEach(tr => tr.onclick = () => go('review', { handKey: tr.dataset.k }));
+      ${shown.map(h => `<tr class="click" data-k="${esc(h.key)}"><td>${h.date} <span class="faint">${h.time.slice(0, 5)}</span></td><td>${h.format}${h.format === 'MTT' ? ' <span class="faint small">' + esc(h.tourney.slice(0, 14)) + '</span>' : ''}</td><td>${h.heroPos}</td><td>${cardsHTML(h.heroCards)}</td><td>${r1(h.effBB)}</td><td>${h.spot}</td><td>${h.sawFlop || h.board.length ? cardsHTML(h.board) : '<span class="faint">—</span>'}</td><td class="${h.heroNetBB >= 0 ? 'pos' : 'neg'}">${h.heroNetBB > 0 ? '+' : ''}${r1(h.heroNetBB)}</td></tr>`).join('')}</table></div>
+      <div class="hm-list">${shown.map(h => `<div class="hm-row click" data-k="${esc(h.key)}">
+        <div class="hm-top"><span class="hm-cards">${cardsHTML(h.heroCards)}</span><b class="hm-pos">${h.heroPos}</b><span class="hm-res ${h.heroNetBB >= 0 ? 'pos' : 'neg'}">${h.heroNetBB > 0 ? '+' : ''}${r1(h.heroNetBB)} BB${h.format === 'CASH' && h.heroNet != null ? `<small>${h.heroNet < 0 ? '−' : '+'}$${Math.abs(h.heroNet).toFixed(2)}</small>` : ''}</span></div>
+        <div class="hm-sub">${h.date.slice(5)} ${h.time.slice(0, 5)}｜${h.format}｜${esc(h.spot)}｜有效 ${r1(h.effBB)}BB</div>
+        ${h.board.length ? `<div class="hm-board">${cardsHTML(h.board)}</div>` : ''}</div>`).join('')}</div>`;
+    $$('#hList [data-k]').forEach(tr => tr.onclick = () => go('review', { handKey: tr.dataset.k }));
     const setSort = k => { $('#hfSort').value = k; this.list(); };
     $$('#hList [data-sort]').forEach(b => b.onclick = () => setSort(b.dataset.sort));
     $('#hSortRes').onclick = () => setSort(HF.sort === 'loss' ? 'win' : 'loss');
