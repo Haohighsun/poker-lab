@@ -120,6 +120,12 @@ function trBets(r) {
   r.line.forEach(a => { if (a.a === 'r') { lvl = +a.x; put[a.p] = lvl; } else if (a.a === 'c') put[a.p] = lvl; else if (a.a === 'a') { lvl = parseFloat(r.effBB) || lvl; put[a.p] = lvl; } });
   return put;
 }
+function trHudPosClass(c) {
+  if (c[0] <= -0.5) return c[1] > 0.5 ? ' hud-left hud-low' : ' hud-left';
+  if (c[0] >= 0.5) return c[1] > 0.5 ? ' hud-right hud-low' : ' hud-right';
+  if (c[1] < -0.5) return c[0] < -0.15 ? ' hud-top-l' : c[0] > 0.15 ? ' hud-top-r' : '';
+  return c[1] > 0.2 ? ' hud-below' : '';
+}
 function trFeltHTML(r, q) {
   const seats = seatsFor(r.players), n = seats.length, h = seats.indexOf(r.position), P = trFacing(r), bets = trBets(r);
   const pos = k => { const off = (k - h + n) % n, ang = (90 + off * 360 / n) * Math.PI / 180; return [Math.cos(ang), Math.sin(ang)]; };
@@ -129,7 +135,7 @@ function trFeltHTML(r, q) {
   seats.forEach((p, k) => {
     const c = pos(k), st = trSeatState(r, p), me = st.cls === 'me', hd = !['me', 'folded'].includes(st.cls) ? trHudOf(q, p) : null;
     const status = st.cls === 'acted' || (me && st.txt) ? `<div class="n8-act">${drActs(esc(st.txt))}</div>` : st.cls === 'folded' ? '<div class="n8-act faint">棄牌</div>' : '';
-    html += `<div class="trs n8-seat ${st.cls}${hd ? ' has-hud' : ''}${hd && c[1] > 0.2 ? ' hud-below' : ''}" data-pos="${p}" style="${at(c, 46, 45)}">${hd ? trHudTag(hd) : ''}
+    html += `<div class="trs n8-seat ${st.cls}${hd ? ' has-hud' + trHudPosClass(c) : ''}" data-pos="${p}" style="${at(c, 46, 45)}">${hd ? trHudTag(hd) : ''}
       ${me ? `<div class="tr-mycards bigcards">${cardsHTML(q.cards)}</div>` : `<div class="n8-ava">${p}</div>`}
       <div class="n8-plate">${me ? `<div class="pos">你 ${p}</div>` : ''}<div class="n8-stk">${stack(p)} BB</div>${p === 'BTN' ? '<i class="n8-dbtn">D</i>' : ''}</div>${status}</div>`;
     if (bets[p]) html += `<div class="n8-bet" style="${at(c, 25, 22)}"><i></i>${r1(bets[p])} BB</div>`;
