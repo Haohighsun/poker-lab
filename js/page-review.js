@@ -251,11 +251,12 @@ PAGES.review = {
   /* 開著紀錄庫的某一筆就更新那筆，否則新增一筆 */
   async save() {
     const f = RV.f, old = reviewRecord(), now = new Date().toISOString();
-    const rec = { id: old ? old.id : uid(), type: 'hand', date: f.date, title: f.title || f.handId || '未命名手牌', content: handFactsText(), analysis: Object.entries(f.ai).filter(([, v]) => v.trim()).map(([k, v]) => `【${k}】${v}`).join('\n\n'),
+    const rec = { id: RV.recId || uid(), type: 'hand', date: f.date, title: f.title || f.handId || '未命名手牌', content: handFactsText(), analysis: Object.entries(f.ai).filter(([, v]) => v.trim()).map(([k, v]) => `【${k}】${v}`).join('\n\n'),
       tags: [f.spot, f.format, f.quality].filter(Boolean), review: [f.how, f.redline && '紅線：' + f.redline].filter(Boolean).join('\n'),
       fields: { location: f.venue, stakes: `${f.blinds}，${f.effBB}BB`, hero: `${f.heroPos} ${f.heroCards}`, villain: `${f.villPos} ${f.villain}`, stage: f.spot, result: RV.hand ? r1(RV.hand.heroNetBB) + 'BB' : '', review: structuredClone(f), handKey: RV.hand?.key || '' },
       createdAt: old?.createdAt || now, updatedAt: now };
-    await putRecord(rec); RV.recId = rec.id; RV.base = reviewSnap();
+    RV.recId = rec.id; RV.base = reviewSnap(); // 寫入前就記好：寫入途中又改字、換手或連按，才不會漏提醒或存錯筆
+    try { await putRecord(rec); } catch (e) { if (RV.f === f) RV.base = ''; toast('存檔失敗：' + e.message); throw e; }
     if ($('#saveBox')) { $('#saveBox').innerHTML = saveBoxHTML(); this.bindSaveBox(); }
     toast(old ? '已更新這一筆' : '已在紀錄庫新增一筆');
   },
