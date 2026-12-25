@@ -41,6 +41,7 @@ function cloudMissing(data) {
 
 async function cloudPush(manual) {
   if (!cloudOn()) { if (manual) toast('這台還沒接上雲端同步'); return; }
+  if (!CLOUD.pulled) { cloudSetPending(true); return cloudPull(manual); } // 這次開網頁還沒成功合併過雲端就不能上傳，否則會蓋掉別台的新資料；合併完會接著上傳
   if (CLOUD.busy) { if (manual) toast('正在上傳，請等一下'); else cloudLater(5); return; }
   clearTimeout(CLOUD.timer); CLOUD.timer = null;
   CLOUD.busy = true; cloudStatus('上傳中…');
@@ -54,7 +55,12 @@ async function cloudPush(manual) {
   } catch (e) { CLOUD.busy = false; cloudSetPending(true); cloudFailed('上傳失敗：' + e.message, manual); }
 }
 
-async function cloudPull(manual) {
+/* 同時只跑一個讀取，後來的等同一個結果 */
+function cloudPull(manual) {
+  if (!CLOUD.pulling) CLOUD.pulling = cloudPullOnce(manual).finally(() => { CLOUD.pulling = null; });
+  return CLOUD.pulling;
+}
+async function cloudPullOnce(manual) {
   if (!cloudOn()) return;
   cloudStatus('從試算表讀取中…');
   let data, at;
@@ -68,7 +74,7 @@ async function cloudPull(manual) {
       if (manual) toast('已從試算表合併');
     }
   } catch (e) { CLOUD.needPull = true; cloudFailed('讀取失敗：' + e.message, manual); return; }
-  CLOUD.needPull = false;
+  CLOUD.needPull = false; CLOUD.pulled = true;
   if (cloudPending() || (data && cloudMissing(data))) { cloudSetPending(true); await cloudPush(false); } // 上次沒傳成功的，現在補傳
 }
 
