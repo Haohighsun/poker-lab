@@ -23,6 +23,27 @@ function recProfit(r) {
   if (r.type === 'cash' && typeof f.buyin === 'number' && typeof f.cashout === 'number') return f.cashout - f.buyin;
   return null;
 }
+/* 比對用：欄位順序不同、只有時間不同，都算同樣內容 */
+function recBody(r) {
+  const sorted = (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v;
+  return JSON.stringify({ ...r, updatedAt: '', prev: null }, sorted);
+}
+/* 存紀錄：更新舊紀錄時，把更新前的內容留在 prev（只留一版）；內容沒變就保留原本的上一版。
+   prev 跟著紀錄一起同步和匯出，舊紀錄沒有這個欄位也照常使用。 */
+async function putRecord(rec) {
+  const { prev: ignored, ...next } = rec, old = S.records.find(r => r.id === rec.id);
+  if (old) {
+    const { prev: older, ...was } = old, keepPrev = recBody(old) === recBody(rec) ? older : was;
+    if (keepPrev) next.prev = keepPrev;
+  }
+  await DB.put('records', next); S.records = await DB.all('records'); return next;
+}
+/* 換回上一版：現在這版變成上一版，所以可以再換回來。updatedAt 用現在時間，同步時才會以這次為準 */
+async function restorePrev(id) {
+  const old = S.records.find(r => r.id === id);
+  return putRecord({ ...structuredClone(old.prev), id, updatedAt: new Date().toISOString() });
+}
+function undoPrevText(rec) { return `換回上一版「${rec.prev.title || '未命名'}」（${new Date(rec.prev.updatedAt).toLocaleString('zh-TW', { hour12: false })} 存的）？\n現在這版會留著，可以再換回來。`; }
 let recType = '', recQ = '';
 
 PAGES.records = {
@@ -61,11 +82,13 @@ PAGES.records = {
       <label class="f" style="margin-top:8px">標籤（逗號分隔）<input id="rfTags" value="${esc((r.tags || []).join(', '))}"></label>
       <div class="row" style="margin-top:12px"><button class="btn pri" id="rfSave">儲存</button>
         ${r.fields?.review ? '<button class="btn" id="rfOpen">在復盤工作台開啟</button>' : ''}
+        ${r.prev ? '<button class="btn" id="rfUndo">復原上一版</button>' : ''}
         ${rec ? '<button class="btn danger" id="rfDel">刪除</button>' : ''}<button class="btn" id="rfClose">關閉</button></div>`;
     d.showModal();
     $('#rfType').onchange = e => { $('#rfFields').innerHTML = fieldsHTML(e.target.value); };
     $('#rfClose').onclick = () => d.close();
-    if ($('#rfOpen')) $('#rfOpen').onclick = () => { d.close(); RV.f = null; go('review', { record: r }); };
+    if ($('#rfOpen')) $('#rfOpen').onclick = () => { d.close(); go('review', { record: r }); };
+    if ($('#rfUndo')) $('#rfUndo').onclick = async () => { if (!confirm(undoPrevText(r))) return; const back = await restorePrev(r.id); d.close(); this.list(); this.form(back); toast('已換回上一版'); };
     if ($('#rfDel')) $('#rfDel').onclick = async () => { if (!confirm('刪除這筆紀錄？')) return; await DB.del('records', r.id); S.records = await DB.all('records'); d.close(); this.list(); };
     $('#rfSave').onclick = async () => {
       const fields = { ...(r.fields || {}) };
@@ -73,7 +96,7 @@ PAGES.records = {
       const now = new Date().toISOString();
       const out = { ...r, id: r.id || uid(), type: $('#rfType').value, date: $('#rfDate').value, title: $('#rfTitle').value.trim(), content: $('#rfContent').value.trim(), analysis: $('#rfAnalysis').value.trim(),
         review: $('#rfReview').value.trim(), tags: $('#rfTags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean), fields, createdAt: r.createdAt || now, updatedAt: now };
-      await DB.put('records', out); S.records = await DB.all('records'); d.close(); toast('已儲存'); this.list();
+      await putRecord(out); d.close(); toast('已儲存'); this.list();
     };
   }
 };

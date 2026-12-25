@@ -4,7 +4,7 @@ const SPOT_TAGS = ['開池', '隔離limp', '面對開池', '3bet底池有位置'
 const QUALITY = ['', 'Good Play', 'Marginal', 'Mistake', 'Major Mistake', 'Insufficient Data'];
 const CAUSE = ['', 'Bad Beat', 'Variance', 'Strategy Mistake', 'Execution Mistake', 'Tilt', '無'];
 
-const RV = { hand: null, dp: -1, f: null, eq: null };
+const RV = { hand: null, dp: -1, f: null, eq: null, recId: null, base: null /* 上次載入或存檔時的欄位內容；null＝下次畫面畫好時重記 */ };
 function blankReview() {
   return { title: '', date: today(), format: 'MTT', venue: 'N8', handId: '', blinds: '', heroPos: '', villPos: '', effBB: '', heroCards: '', board: '',
     sidePotBB: 0, potBB: '', betBB: '', callBB: '', stackBB: '', myBetBB: '', spot: '', villain: '', villCards: '', villTop: '', eqStreet: 'river', line: '', thought: '',
@@ -55,11 +55,38 @@ function decisionPoints(h) {
   return out;
 }
 
+/* 欄位內容的比對字串：數字和文字視為相同（畫面讀回來的都是文字） */
+function reviewSnap() { return JSON.stringify(RV.f, (k, v) => typeof v === 'number' ? String(v) : v); }
+function reviewDirty() { return !!RV.f && RV.base != null && reviewSnap() !== RV.base; }
+/* 清掉上一手留下的東西；recId 沒清的話，下一手會存進上一手的紀錄 */
+function resetReview() { Object.assign(RV, { f: blankReview(), hand: null, dp: -1, eq: null, bd: null, eqHand: null, eqHTML: '', preset: null, recId: null, base: null }); }
+function reviewRecord() { return RV.recId ? S.records.find(r => r.id === RV.recId) : undefined; }
+function saveBoxHTML() {
+  const rec = reviewRecord();
+  return `<button class="btn pri" id="recSave">${rec ? '更新這一筆' : '存成新的一筆'}</button>${rec?.prev ? '<button class="btn" id="recUndo">復原上一版</button>' : ''}
+    <span class="small muted">${rec ? `會更新紀錄庫裡的「${esc(rec.title || '未命名')}」，更新前的內容會留成上一版。` : '這手還沒存過，會在紀錄庫新增一筆。'}</span>`;
+}
+/* 換下一手之前：這手有改過還沒存就先問 */
+function guardUnsaved(next) {
+  if (!reviewDirty()) return next();
+  const d = $('#unsavedDlg'), rec = reviewRecord();
+  $('#unsavedMsg').textContent = `「${RV.f.title || RV.f.handId || '未命名手牌'}」${rec ? '有改過，還沒更新到紀錄庫' : '還沒存到紀錄庫'}。`;
+  $('#unsavedSave').textContent = rec ? '更新這一筆，再換' : '存成新的一筆，再換';
+  $('#unsavedSave').onclick = async () => { d.close(); await PAGES.review.save(); next(); };
+  $('#unsavedDrop').onclick = () => { d.close(); RV.base = null; next(); };
+  $('#unsavedStay').onclick = () => d.close();
+  d.showModal();
+}
+
 PAGES.review = {
   render(m, arg) {
-    if (!RV.f) RV.f = blankReview();
+    if (!RV.f) resetReview();
+    if (arg && reviewDirty()) { // 先留在沒存的這手，問完再換；點的就是同一手則直接接著做
+      const next = arg, sameHand = arg.handKey && RV.hand?.key === arg.handKey; arg = null;
+      if (!sameHand) setTimeout(() => { if (current === 'review') guardUnsaved(() => go('review', next)); }, 0);
+    }
     if (arg?.handKey) { const h = S.hands.find(x => x.key === arg.handKey); if (h) this.loadHand(h); }
-    if (arg?.hand && !arg.handKey) { RV.f.heroCards = ''; RV.f.title = RV.f.title || arg.hand; RV.preset = arg.hand; }
+    if (arg?.hand && !arg.handKey) { resetReview(); RV.f.title = arg.hand; RV.preset = arg.hand; }
     if (arg?.record) this.loadRecord(arg.record);
     const f = RV.f, h = RV.hand;
     m.innerHTML = `
@@ -138,18 +165,20 @@ PAGES.review = {
             <button class="btn pri" id="mdPreview">預覽 Markdown</button>
             <button class="btn" id="mdDl">下載手牌卡 .md</button>
             <button class="btn" id="ruleDl">下載紅線卡 .md</button>
-            <button class="btn" id="recSave">存到紀錄庫</button>
           </div>
+          <div class="row" id="saveBox" style="margin-top:8px">${saveBoxHTML()}</div>
           <p class="small muted">下載的 .md 放進 Obsidian 的 <code>00_收件匣</code>，或交給 Claude 整理寫回 wiki/撲克。</p>
         </div>
       </div>
       <dialog id="aiDlg"><h2>複製給 AI 的完整提問</h2><p class="small muted">已自動複製。貼到 Claude（POKER PRO 專案）或 GPT 就能直接討論；回覆可以貼回 ⑥。</p><pre class="md" id="aiBox"></pre><div class="row"><button class="btn pri" id="aiCopy2">再複製一次</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div></dialog>
+      <dialog id="unsavedDlg"><h2>這手還沒存</h2><p id="unsavedMsg"></p><div class="row"><button class="btn pri" id="unsavedSave"></button><button class="btn danger" id="unsavedDrop">不存，直接換</button><button class="btn" id="unsavedStay">留在這手</button></div></dialog>
       <dialog id="mdDlg"><h2>Markdown 預覽</h2><pre class="md" id="mdBox"></pre><div class="row"><button class="btn pri" id="mdCopy">複製</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div></dialog>`;
     this.bind(); this.calc(); this.texture(); bindLineRange(); bindPickers(() => { RV.eq = null; RV.eqHand = null; RV.bd = null; RV.eqHTML = ''; $('#rvBound').innerHTML = ''; $('#rvEq').innerHTML = ''; this.calc(); this.texture(); $('#rvLine').innerHTML = lineRangeHTML(); bindLineRange(); });
+    if (RV.base == null) { this.keep(); RV.base = reviewSnap(); }
   },
   loadHand(h) {
-    RV.hand = h; RV.dp = -1; RV.eq = null; RV.preset = null; RV.bd = null; RV.eqHand = null; RV.eqHTML = '';
-    const f = RV.f = blankReview();
+    resetReview(); RV.hand = h;
+    const f = RV.f;
     const vill = (() => { const dps = h.streets.flatMap(s => s.actions).filter(a => a.who !== 'Hero' && (a.act === 'raise' || a.act === 'bet')); const w = dps[dps.length - 1]?.who; return h.seats.find(s => s.name === w); })();
     Object.assign(f, { date: h.date, format: h.format, venue: 'N8', handId: h.id, blinds: h.format === 'MTT' ? `Lv${h.level} ${h.sb}/${h.bb}${h.ante ? ' ante ' + h.ante : ''}` : `${h.sb}/${h.bb}${h.ante ? ' ante ' + h.ante : ''}${h.straddle ? '（有 straddle）' : ''}`,
       heroPos: h.heroPos || '', villPos: vill?.pos || '', villain: vill ? vill.name : '', effBB: r1(effVs(h, vill)), heroCards: (h.heroCards || []).map(cardStr).join(''), board: h.board.map(cardStr).join(' '),
@@ -157,7 +186,7 @@ PAGES.review = {
     const dps = decisionPoints(h); const lastFacing = dps.map((d, i) => [d, i]).filter(([d]) => d.toCallBB > 0).pop();
     if (lastFacing) this.useDP(lastFacing[1], false);
   },
-  loadRecord(rec) { if (rec.fields?.review) { const old = rec.fields.review; RV.f = Object.assign(blankReview(), old);
+  loadRecord(rec) { rec = S.records.find(r => r.id === rec.id) || rec; if (rec.fields?.review) { const old = structuredClone(rec.fields.review); /* 要複製，不然還沒按存檔就會改到紀錄庫裡的那筆 */ resetReview(); RV.f = Object.assign(blankReview(), old);
     if (!old.potV) { RV.f.potV = 2; if (+old.betBB > 0 && old.potBB !== '') RV.f.potBB = r1(+old.potBB + +old.betBB); } RV.recId = rec.id; RV.hand = rec.fields.handKey ? S.hands.find(x => x.key === rec.fields.handKey) || null : null; RV.dp = -1;
     if (RV.hand) {
       const ds = decisionPoints(RV.hand);
@@ -168,7 +197,7 @@ PAGES.review = {
       }
     } } },
   useDP(i, rerender = true) {
-    const d = decisionPoints(RV.hand)[i]; if (!d) return; RV.dp = i; RV.bd = null; RV.eq = null; RV.eqHTML = '';
+    const d = decisionPoints(RV.hand)[i]; if (!d) return; if (!reviewDirty()) RV.base = null; /* 只是切換決策點不算改過 */ RV.dp = i; RV.bd = null; RV.eq = null; RV.eqHTML = '';
     const f = RV.f;
     const pots = decisionPots(RV.hand, d), callable = pots.callBB;
     // P 只含 Hero 可爭的籌碼；P + C 是跟注後主池，邊池與未跟注退回另計。
@@ -181,21 +210,23 @@ PAGES.review = {
     f.eqStreet = d.street;
     if (rerender) { const y = window.scrollY; go('review'); window.scrollTo(0, y); } // 保留捲動位置，不跳回頁首
   },
+  /* 把畫面上的欄位讀回 RV.f */
+  keep() {
+    const f = RV.f;
+    $$('[id^="f_"]').forEach(el => { const k = el.id.slice(2); if (k in f) f[k] = el.value; });
+    $$('[data-ai]').forEach(el => f.ai[el.dataset.ai] = el.value);
+    f.villRangeText = $('#vrText').value; f.villRangeId = $('#vrSel').value; f.villComp = $('#vrComp').value;
+  },
   bind() {
-    const f = RV.f, self = this;
-    const keep = () => {
-      $$('[id^="f_"]').forEach(el => { const k = el.id.slice(2); if (k in f) f[k] = el.value; });
-      $$('[data-ai]').forEach(el => f.ai[el.dataset.ai] = el.value);
-      f.villRangeText = $('#vrText').value; f.villRangeId = $('#vrSel').value; f.villComp = $('#vrComp').value;
-    };
+    const f = RV.f, self = this, keep = () => self.keep();
     $('#main').oninput = e => { keep(); if (/potBB|sidePotBB|betBB|callBB|stackBB|myBetBB/.test(e.target.id)) self.calc(); if (/board|heroCards/.test(e.target.id)) self.texture(); };
     $('#main').onchange = e => { keep(); if (e.target.id === 'f_eqStreet') { $('#rvLine').innerHTML = lineRangeHTML(); bindLineRange(); } };
     $('#ggParse').onclick = () => {
       const hs = splitHands($('#ggPaste').value); if (!hs.length) return toast('找不到「Poker Hand #」開頭的牌譜');
       const h = parseHand(hs[0], '貼上'); if (!h.heroPos) return toast('解析失敗：找不到 Hero');
-      self.loadHand(h); go('review'); toast(hs.length > 1 ? `貼了 ${hs.length} 手，只解析第一手` : '已解析');
+      keep(); guardUnsaved(() => { self.loadHand(h); go('review'); toast(hs.length > 1 ? `貼了 ${hs.length} 手，只解析第一手` : '已解析'); });
     };
-    $('#rvReset').onclick = () => { RV.f = blankReview(); RV.hand = null; RV.eq = null; RV.bd = null; RV.eqHand = null; RV.eqHTML = ''; RV.recId = null; RV.preset = null; go('review'); };
+    $('#rvReset').onclick = () => { keep(); guardUnsaved(() => { resetReview(); go('review'); }); };
     $$('[data-dp]').forEach(b => b.onclick = () => { keep(); self.useDP(+b.dataset.dp); });
     $('#eqRun').onclick = () => { keep(); self.equity(); };
     $('#allRun').onclick = () => { keep(); self.analyzeAll(); };
@@ -205,15 +236,28 @@ PAGES.review = {
     $('#mdCopy').onclick = () => copyText($('#mdBox').textContent);
     $('#mdDl').onclick = () => { keep(); download(fileSafe(`${f.date}_手牌_${f.title || f.handId || '未命名'}.md`), reviewMarkdown()); };
     $('#ruleDl').onclick = () => { keep(); if (!f.redline.trim()) return toast('先寫「下次紅線」'); download(fileSafe(`${f.redline.trim().slice(0, 40)}.md`), ruleMarkdown()); };
-    $('#recSave').onclick = async () => {
-      keep();
-      const old = S.records.find(r => r.id === RV.recId);
-      const rec = { id: RV.recId || uid(), type: 'hand', date: f.date, title: f.title || f.handId || '未命名手牌', content: handFactsText(), analysis: Object.entries(f.ai).filter(([, v]) => v.trim()).map(([k, v]) => `【${k}】${v}`).join('\n\n'),
-        tags: [f.spot, f.format, f.quality].filter(Boolean), review: [f.how, f.redline && '紅線：' + f.redline].filter(Boolean).join('\n'),
-        fields: { location: f.venue, stakes: `${f.blinds}，${f.effBB}BB`, hero: `${f.heroPos} ${f.heroCards}`, villain: `${f.villPos} ${f.villain}`, stage: f.spot, result: RV.hand ? r1(RV.hand.heroNetBB) + 'BB' : '', review: structuredClone(f), handKey: RV.hand?.key || '' },
-        createdAt: old?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
-      await DB.put('records', rec); S.records = await DB.all('records'); RV.recId = rec.id; toast('已存到紀錄庫（牌局紀錄）');
+    this.bindSaveBox();
+  },
+  bindSaveBox() {
+    $('#recSave').onclick = () => { this.keep(); this.save(); };
+    const undo = $('#recUndo'); if (undo) undo.onclick = async () => {
+      this.keep(); const rec = reviewRecord(); if (!rec?.prev) return;
+      if (!confirm(undoPrevText(rec) + (reviewDirty() ? '\n注意：畫面上還沒存的修改會不見。' : ''))) return;
+      const back = await restorePrev(rec.id); RV.base = null;
+      if (back.fields?.review) go('review', { record: back }); else { resetReview(); go('records'); }
+      toast('已換回上一版');
     };
+  },
+  /* 開著紀錄庫的某一筆就更新那筆，否則新增一筆 */
+  async save() {
+    const f = RV.f, old = reviewRecord(), now = new Date().toISOString();
+    const rec = { id: old ? old.id : uid(), type: 'hand', date: f.date, title: f.title || f.handId || '未命名手牌', content: handFactsText(), analysis: Object.entries(f.ai).filter(([, v]) => v.trim()).map(([k, v]) => `【${k}】${v}`).join('\n\n'),
+      tags: [f.spot, f.format, f.quality].filter(Boolean), review: [f.how, f.redline && '紅線：' + f.redline].filter(Boolean).join('\n'),
+      fields: { location: f.venue, stakes: `${f.blinds}，${f.effBB}BB`, hero: `${f.heroPos} ${f.heroCards}`, villain: `${f.villPos} ${f.villain}`, stage: f.spot, result: RV.hand ? r1(RV.hand.heroNetBB) + 'BB' : '', review: structuredClone(f), handKey: RV.hand?.key || '' },
+      createdAt: old?.createdAt || now, updatedAt: now };
+    await putRecord(rec); RV.recId = rec.id; RV.base = reviewSnap();
+    if ($('#saveBox')) { $('#saveBox').innerHTML = saveBoxHTML(); this.bindSaveBox(); }
+    toast(old ? '已更新這一筆' : '已在紀錄庫新增一筆');
   },
   calc() {
     const f = RV.f, P = +f.potBB || 0, B = +f.betBB || 0, C = f.callBB === '' ? B : +f.callBB || 0, St = +f.stackBB || 0, X = +f.myBetBB || 0;
