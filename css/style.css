@@ -66,6 +66,9 @@ table.t tr.click:hover td{background:var(--panel2)}
 .notice{border-left:3px solid var(--warn);background:var(--panel2);padding:9px 12px;border-radius:6px;font-size:13px;color:var(--text);margin:8px 0}
 .notice.info{border-color:var(--p3)}
 .notice.warn{border-color:var(--warn)}
+.lv-list th,.lv-list td:not(:last-child){white-space:nowrap}.lv-list td:last-child{min-width:120px}
+@media(max-width:700px){.lv-list .wide{display:none}.lv-list th,.lv-list td{padding-left:5px;padding-right:5px}}
+.cloud-bar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--panel2);border-bottom:2px solid var(--warn);color:var(--text);font-size:14px}.cloud-bar .btn{flex:none}
 
 /* 13x13 矩陣 */
 .matrix-wrap{display:grid;grid-template-columns:minmax(300px,600px) minmax(0,1fr);gap:18px;align-items:start}
