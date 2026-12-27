@@ -85,7 +85,7 @@ PAGES.review = {
       const next = arg, sameHand = arg.handKey && RV.hand?.key === arg.handKey; arg = null;
       if (!sameHand) setTimeout(() => { if (current === 'review') guardUnsaved(() => go('review', next)); }, 0);
     }
-    if (arg?.handKey) { const h = S.hands.find(x => x.key === arg.handKey); if (h) this.loadHand(h); }
+    if (arg?.handKey) { const h = n8FindHand(arg.handKey); if (h) this.loadHand(h); }
     if (arg?.hand && !arg.handKey) { resetReview(); RV.f.title = arg.hand; RV.preset = arg.hand; }
     if (arg?.record) this.loadRecord(arg.record);
     const f = RV.f, h = RV.hand;
@@ -152,6 +152,7 @@ PAGES.review = {
           <h2>⑥ 我當時怎麼想／各家 AI 觀點</h2>
           <label class="f">我當時怎麼想（只寫當下已知資訊）<textarea id="f_thought">${esc(f.thought)}</textarea></label>
           ${[['claude', 'Claude'], ['gpt', 'GPT'], ['gemini', 'Gemini'], ['other', '其他（solver 截圖結論、教練、書）']].map(([k, l]) => `<label class="f" style="margin-top:8px">${l}<textarea data-ai="${k}">${esc(f.ai[k])}</textarea></label>`).join('')}
+          ${h && typeof claudePanel === 'function' ? claudePanel(h.key) : ''}
         </div>
         <div class="card">
           <h2>⑦ 結論與決策邊界</h2>
@@ -187,7 +188,7 @@ PAGES.review = {
     if (lastFacing) this.useDP(lastFacing[1], false);
   },
   loadRecord(rec) { rec = S.records.find(r => r.id === rec.id) || rec; if (rec.fields?.review) { const old = structuredClone(rec.fields.review); /* 要複製，不然還沒按存檔就會改到紀錄庫裡的那筆 */ resetReview(); RV.f = Object.assign(blankReview(), old);
-    if (!old.potV) { RV.f.potV = 2; if (+old.betBB > 0 && old.potBB !== '') RV.f.potBB = r1(+old.potBB + +old.betBB); } RV.recId = rec.id; RV.hand = rec.fields.handKey ? S.hands.find(x => x.key === rec.fields.handKey) || null : null; RV.dp = -1;
+    if (!old.potV) { RV.f.potV = 2; if (+old.betBB > 0 && old.potBB !== '') RV.f.potBB = r1(+old.potBB + +old.betBB); } RV.recId = rec.id; RV.hand = rec.fields.handKey ? n8FindHand(rec.fields.handKey) : null; RV.dp = -1;
     if (RV.hand) {
       const ds = decisionPoints(RV.hand);
       const index = Number.isInteger(old.dpIndex) ? old.dpIndex : ds.map((d, i) => [d, i]).filter(([d]) => d.street === old.eqStreet && d.toCallBB > 0).pop()?.[1];

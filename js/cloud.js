@@ -26,7 +26,7 @@ async function cloudCall(body) {
 /* 要上傳的內容：跟「匯出全部」一樣，但不含內建範圍（沒改過的）、不含雲端設定本身 */
 function cloudPayload() {
   const stamp = S.settings.bundleStamp || {};
-  const settings = { ...S.settings }; delete settings.cloud; delete settings.bundleStamp; delete settings.bundleVer; delete settings.n8seen;
+  const settings = { ...S.settings }; delete settings.cloud; delete settings.bundleStamp; delete settings.bundleVer; delete settings.n8seen; delete settings.n8atlas;
   return { app: APP.name, schemaVersion: APP.schema, appVersion: APP.version, exportedAt: new Date().toISOString(),
     records: S.records, ranges: S.ranges.filter(r => stamp[r.id] !== (r.updatedAt || '')), refs: S.refs, hands: S.hands.filter(h => !h.auto), settings }; // 自動讀進來的牌譜每台自己讀，不佔同步
 }
@@ -115,7 +115,7 @@ function cloudStatus(t, bad) {
     const orig = DB[fn]; if (typeof orig !== 'function') continue;
     DB[fn] = async function (store, ...a) {
       const r = await orig.call(this, store, ...a);
-      if (!(store === 'settings' && a[0] && [].concat(a[0]).every(x => x && ['cloud', 'bundleStamp', 'bundleVer', 'n8seen'].includes(x.id))) && !(store === 'hands' && fn === 'put' && [].concat(a[0]).every(x => x && x.auto))) cloudSchedule(store === 'records' || (store === 'settings' && a[0]?.id === 'liveSessions') ? 3 : 20);
+      if (!(store === 'settings' && a[0] && [].concat(a[0]).every(x => x && ['cloud', 'bundleStamp', 'bundleVer', 'n8seen', 'n8atlas'].includes(x.id))) && !(store === 'hands' && fn === 'put' && [].concat(a[0]).every(x => x && x.auto))) cloudSchedule(store === 'records' || (store === 'settings' && a[0]?.id === 'liveSessions') ? 3 : 20);
       return r;
     };
   }
@@ -127,7 +127,7 @@ function cloudStatus(t, bad) {
 document.addEventListener('DOMContentLoaded', async () => {
   for (let i = 0; i < 60 && !(typeof BUNDLE === 'undefined' || S.settings.bundleVer === BUNDLE.ver); i++) await new Promise(r => setTimeout(r, 500)); // 等內建範圍載完
   if (cloudOn()) { await cloudPull(false); if (current === 'settings') go('settings'); else if (current === 'live') PAGES.live.draw(); } else if (cloudPending()) cloudBar();
-  if (typeof n8Check === 'function') { if (current === 'hands') go('hands'); await n8Check(true); } // 鑰匙可能剛從試算表同步過來，合併完再讀牌譜
+  if (typeof n8Check === 'function') { if (['hands', 'checkup'].includes(current)) go(current); await n8Check(true); } // 鑰匙可能剛從試算表同步過來，合併完再讀牌譜
 });
 document.addEventListener('visibilitychange', () => { if (!cloudOn()) return;
   if (document.visibilityState === 'hidden') { if (cloudPending() && !CLOUD.busy) cloudPush(false); }
