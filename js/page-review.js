@@ -92,7 +92,7 @@ PAGES.review = {
     m.innerHTML = `
       <h1>復盤工作台</h1>
       <p class="sub">三層分開：<b>原始牌譜數據</b>／<b>各家 AI 觀點</b>／<b>最後可執行的決策邊界</b>。數學區標示 <span class="tag exact">精確</span><span class="tag approx">近似／啟發式</span><span class="tag none">需 solver</span>。</p>
-      <div class="card row" style="border-color:var(--p2)"><button class="btn pri" id="allRun" style="font-size:16px;padding:10px 18px">⚡ 一鍵分析</button><button class="btn" id="aiCopy" style="font-size:16px;padding:10px 18px">📋 複製全部給 AI</button><span class="small muted">一鍵分析：算勝率、決策邊界、牌面結構，並在 ⑦ 空白欄位寫入計算草稿（不覆蓋你寫過的）。複製給 AI：把這手所有資訊整理成一段提問，貼到 Claude／GPT 直接討論。</span></div>
+      <div class="card row" style="border-color:var(--p2)"><button class="btn pri" id="allRun" style="font-size:16px;padding:10px 18px">⚡ 一鍵分析</button><button class="btn" id="aiCopy" style="font-size:16px;padding:10px 18px">📋 複製全部給 AI</button><span class="small muted">一鍵分析：算勝率、決策邊界、牌面結構，並在 ⑦ 空白欄位寫入計算草稿（不覆蓋你寫過的）。複製給 AI：把這手所有資訊整理成一段提問，貼到 Claude／GPT 直接討論。</span>${h && typeof n8Tag === 'function' ? n8Tag(h.key).replace('>場景', '>看整理好的復盤：場景') : ''}</div>
       <div class="grid g2">
         <div class="card">
           <h2>① 輸入這手牌</h2>
@@ -229,6 +229,7 @@ PAGES.review = {
     $('#rvReset').onclick = () => { keep(); guardUnsaved(() => { resetReview(); go('review'); }); };
     $$('[data-dp]').forEach(b => b.onclick = () => { keep(); self.useDP(+b.dataset.dp); });
     $('#eqRun').onclick = () => { keep(); self.equity(); };
+    if (typeof n8BindTags === 'function') n8BindTags($('#main'));
     $('#allRun').onclick = () => { keep(); self.analyzeAll(); };
     $('#aiCopy').onclick = () => { keep(); if (!RV.bd) self.boundary(); const t = aiPromptText(); $('#aiBox').textContent = t; $('#aiDlg').showModal(); copyText(t); };
     $('#aiCopy2').onclick = () => copyText($('#aiBox').textContent);

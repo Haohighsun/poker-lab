@@ -385,3 +385,7 @@ pre.md{white-space:pre-wrap;background:var(--field);border:1px solid var(--line)
   .hm-board{margin-top:4px}
 }
 .hm-res{text-align:right;line-height:1.15}.hm-res small{display:block;font-size:13px;font-weight:700;opacity:.85}
+/* 場景復盤：整頁內嵌，自己捲動 */
+main:has(>.scene-frame){padding:0}
+.scene-frame{display:block;width:100%;border:0}
+.toast{pointer-events:none} /* 隱形時也不能擋住下面的按鈕 */
