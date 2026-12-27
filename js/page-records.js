@@ -162,7 +162,7 @@ PAGES.settings = {
     $$('[data-th]').forEach(b => b.onclick = async () => { await setSetting('theme', { preset: b.dataset.th }); applyTheme(); go('settings'); });
     $('#thApply').onclick = async () => { const p = parsePalette($('#thIn').value); if (!p) return toast('找不到 4 個以上的六碼色碼'); await setSetting('theme', { preset: 'violet', custom: p, customSrc: $('#thIn').value.trim() }); applyTheme(); go('settings'); };
     const exp = async withHands => {
-      const payload = { app: APP.name, schemaVersion: APP.schema, appVersion: APP.version, exportedAt: new Date().toISOString(), records: S.records, ranges: S.ranges, refs: S.refs, hands: withHands ? S.hands : undefined, settings: S.settings };
+      const payload = { app: APP.name, schemaVersion: APP.schema, appVersion: APP.version, exportedAt: new Date().toISOString(), records: S.records, ranges: S.ranges, refs: S.refs, hands: withHands ? S.hands : undefined, settings: { ...S.settings, n8src: undefined, n8seen: undefined } }; // 讀牌譜的鑰匙不放進備份檔
       download(`hao-poker-studio-backup-${today()}${withHands ? '' : '-lite'}.json`, JSON.stringify(payload), 'application/json');
     };
     $('#bkAll').onclick = () => exp(true); $('#bkLite').onclick = () => exp(false);
@@ -191,11 +191,12 @@ async function importData(data) {
     for (const rid in data.settings.myAdj) for (const h in data.settings.myAdj[rid]) { const x = data.settings.myAdj[rid][h], o = cur[rid]?.[h]; if (!o || (x.at || '') > (o.at || '')) { (cur[rid] ||= {})[h] = x; n++; } }
     if (n) { await setSetting('myAdj', cur); msg += `、我的修正 ${n} 手`; } }
   // 其他設定：訓練成績取題數多的、現場記帳取較新的；配色等偏好只在這台瀏覽器還沒設定時才還原，不蓋掉現有的
-  const SET_ZH = { trainStat: '訓練成績與錯題本', liveLog: '現場記帳', theme: '配色', trainCfg: '訓練篩選' }, got = [];
+  const SET_ZH = { trainStat: '訓練成績與錯題本', liveLog: '現場記帳', theme: '配色', trainCfg: '訓練篩選', n8src: '牌譜自動讀取' }, got = [];
   for (const [k, v] of Object.entries(data.settings || {})) {
-    if (k === 'myAdj' || k === 'liveSessions' || v == null) continue;
+    if (k === 'myAdj' || k === 'liveSessions' || k === 'n8seen' || v == null) continue;
     const o = S.settings[k];
     const take = k === 'trainStat' ? (v.n || 0) > (o?.n || 0)
+      : k === 'n8src' ? !o || (v.at || '') > (o.at || '') // 換過鑰匙，用新的那把
       : k === 'liveLog' ? !o || (v.at || '') > (o.at || '')
       : o == null;
     if (take) { await setSetting(k, v); got.push(SET_ZH[k] || k); }
