@@ -53,7 +53,7 @@ PAGES.hands = {
           <label class="f">輸贏至少（BB）<input id="hfMin" type="number" style="width:90px"></label>
           <label class="f">排序<select id="hfSort"><option value="date">時間（新到舊）</option><option value="loss">虧最多</option><option value="win">盈最多</option><option value="pot">底池最大</option></select></label>
           <label class="row small"><input type="checkbox" id="hfFlop"> 只看有看到翻牌</label>
-          ${typeof n8AtlasMap === 'function' && n8AtlasMap().size ? '<label class="row small"><input type="checkbox" id="hfPicked"> 只看挑出來復盤的</label>' : ''}
+          ${typeof n8AtlasMap === 'function' && n8AtlasMap().size ? '<label class="row small"><input type="checkbox" id="hfPicked"> 只看 Claude 分析過的</label>' : ''}
         </div>
       </div>
       <div class="card"><div id="hList"></div></div>` : `<div class="notice info">還沒有匯入任何牌譜。<br>請點上方「選擇牌譜資料夾」或「或選幾個 .txt 檔」，選取 N8 / GG 匯出的手牌歷史（<code>.txt</code>）即可一次讀入並解析（圖片、PDF 等非牌譜檔會自動略過）。</div>`}`;
@@ -85,7 +85,7 @@ PAGES.hands = {
     const q = HF.hand.toUpperCase().replace(/S$/, 's').replace(/O$/, 'o');
     let rows = S.hands.filter(h => (!HF.format || h.format === HF.format) && (!HF.pos || h.heroPos === HF.pos) && (!HF.spot || h.spot === HF.spot) && (!HF.flop || h.sawFlop)
       && (!q || h.heroClass === q || h.heroClass.slice(0, 2) === q) && (!HF.min || Math.abs(h.heroNetBB) >= +HF.min));
-    const tag = h => typeof n8Tag === 'function' ? n8Tag(h.key) : '';
+    const tag = h => typeof leakTag === 'function' ? leakTag(h.key) : '';
     if (HF.picked) rows = rows.filter(h => n8AtlasMap().has(h.key));
     const potBB = h => (h.totalPot || 0) / (h.bbVal || 1);
     rows.sort(HF.sort === 'loss' ? (a, b) => a.heroNetBB - b.heroNetBB : HF.sort === 'win' ? (a, b) => b.heroNetBB - a.heroNetBB : HF.sort === 'pot' ? (a, b) => potBB(b) - potBB(a) : (a, b) => (b.date + b.time).localeCompare(a.date + a.time));
@@ -101,7 +101,6 @@ PAGES.hands = {
         <div class="hm-sub">${h.date.slice(5)} ${h.time.slice(0, 5)}｜${h.format}｜${esc(h.spot)}｜有效 ${r1(h.effBB)}BB</div>
         ${h.board.length ? `<div class="hm-board">${cardsHTML(h.board)}</div>` : ''}${tag(h) ? `<div style="margin-top:8px">${tag(h)}</div>` : ''}</div>`).join('')}</div>`;
     $$('#hList [data-k]').forEach(tr => tr.onclick = () => go('review', { handKey: tr.dataset.k }));
-    if (typeof n8BindTags === 'function') n8BindTags($('#hList'));
     const setSort = k => { $('#hfSort').value = k; this.list(); };
     $$('#hList [data-sort]').forEach(b => b.onclick = () => setSort(b.dataset.sort));
     $('#hSortRes').onclick = () => setSort(HF.sort === 'loss' ? 'win' : 'loss');

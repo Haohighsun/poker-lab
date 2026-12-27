@@ -6,8 +6,9 @@
 const N8 = { busy: null, at: 0, msg: '', bad: false };
 const N8_MONTHS = 3;                          // 只讀最近幾個月的資料夾，手機才不會越來越慢
 const N8_BRANCHES = ['laptop-n8', 'main'];    // 剛傳上來的在前面那個分支，核對過的在 main
-const N8_ATLAS_BRANCHES = ['claude/project-thread-ipyj0v', 'main']; // Claude 整理好的場景復盤（整頁），前面那個較新
+const N8_ATLAS_BRANCHES = ['claude/project-thread-ipyj0v', 'main']; // Claude 整理好的漏洞分析，前面那個較新
 const N8_ATLAS_PATH = /\/重複手牌圖鑑\/index\.html$/;
+const N8_RAW_PATH = /\/重複手牌圖鑑\/手牌原文\.txt$/;
 const N8_PATH = /\/N8牌譜\/[^/]+\/(\d{4}-\d{2})\/[^/]+\.txt$/;
 const N8_KEY_URL = 'https://github.com/settings/personal-access-tokens/new?name=poker-lab-read&description=' + encodeURIComponent('撲克網站讀牌譜，只能讀') + '&expires_in=366&contents=read';
 
@@ -65,7 +66,7 @@ async function n8Load() {
     const all = await n8Heads(repo, token, [...new Set([...N8_BRANCHES, ...N8_ATLAS_BRANCHES])]);
     const heads = Object.fromEntries(N8_BRANCHES.filter(b => all[b]).map(b => [b, all[b]]));
     if (!Object.keys(heads).length) throw new Error('這把鑰匙看不到放牌譜的私人庫');
-    const mark = JSON.stringify([2, all, since]); // 2＝加上場景復盤的版本，舊紀錄會重查一次
+    const mark = JSON.stringify([2, all, since]); // 2＝加上抓漏洞的版本，舊紀錄會重查一次
     if (seen.mark !== mark) {
       const files = new Map();
       for (const sha of new Set(Object.values(heads))) for (const f of await n8Files(repo, sha, token)) if (f.month >= since) files.set(f.sha, f);
@@ -96,72 +97,45 @@ async function n8Load() {
   } catch (e) { n8Status('自動讀牌譜失敗：' + e.message, true); }
   if (added) { toast(`牌譜庫新到 ${added.toLocaleString()} 手`); n8Redraw(); }
 }
-/* 場景復盤：Claude 從新牌挑出來、分好場景的整頁，原樣存在這台瀏覽器，不進試算表同步 */
+/* 抓漏洞的資料：Claude 從牌譜挑出來、按「重複犯的錯」分好類的手，加上逐街分析（js/page-leaks.js 顯示）。
+   只存在這台瀏覽器，不進試算表同步。手牌原文另外一個檔，因為有些手比自動讀取的月份更早。 */
 async function n8LoadAtlas(repo, heads, token) {
   for (const b of N8_ATLAS_BRANCHES) {
-    const f = heads[b] && (await n8Tree(repo, heads[b], token)).find(x => N8_ATLAS_PATH.test(x.path));
+    const tree = heads[b] ? await n8Tree(repo, heads[b], token) : [], f = tree.find(x => N8_ATLAS_PATH.test(x.path));
     if (!f) continue;
-    if (S.settings.n8atlas?.sha === f.sha) return;
-    n8Status('讀取整理好的場景復盤…');
-    const html = await n8Get(`/repos/${repo}/git/blobs/${f.sha}`, token, true);
-    if (!html) throw new Error('場景復盤讀不到');
-    const before = n8AtlasMap().size;
-    await setSetting('n8atlas', { sha: f.sha, html });
+    const r = tree.find(x => N8_RAW_PATH.test(x.path)), sha = f.sha + '+' + (r?.sha || '');
+    if (S.settings.n8atlas?.sha === sha) return;
+    n8Status('讀取整理好的漏洞分析…');
+    const html = await n8Get(`/repos/${repo}/git/blobs/${f.sha}`, token, true), raw = r ? await n8Get(`/repos/${repo}/git/blobs/${r.sha}`, token, true) : '';
+    const line = html && html.match(/^const D=(.*);\r?$/m); if (!line) throw new Error('漏洞分析的格式讀不懂');
+    const d = JSON.parse(line[1]), before = n8AtlasMap().size;
+    await setSetting('n8atlas', { sha, scenes: d.scenes, hands: d.hands, deep: d.deep, raw: raw || '' });
     const more = n8AtlasMap().size - before;
-    const reading = current === 'scenes' && $('.scene-frame'); // 正在看就不打斷，下次打開這頁才換新的
-    toast((more > 0 ? `場景復盤多了 ${more} 手` : '場景復盤更新了') + (reading ? '，重開這頁就看得到' : ''));
-    if (current === 'hands') n8Redraw(); else if (current === 'scenes' && !reading) go('scenes');
+    toast(more > 0 ? `抓漏洞多了 ${more} 手` : '抓漏洞更新了'); n8Redraw();
     return;
   }
 }
-/* 手牌編號 → 在哪個場景、Claude 的判斷、那一頁的位置 */
+/* 手牌編號 → 屬於哪個漏洞、Claude 的判斷 */
 function n8AtlasMap() {
   const a = S.settings.n8atlas; if (!a) return new Map();
   if (N8.mapSha !== a.sha) {
     N8.map = new Map(); N8.mapSha = a.sha;
-    try { const d = JSON.parse(a.html.match(/^const D=(.*);\r?$/m)[1]);
-      for (const s of d.scenes) s.hands.forEach((x, i) => N8.map.set(x.id, { n: s.n, title: s.title, v: x.v, at: `s${s.n}/h${i + 1}/0` })); }
-    catch (e) { console.warn('場景復盤的手牌對照讀不出來', e); }
+    for (const s of a.scenes) for (const x of s.hands) N8.map.set(x.id, { s, x });
+    N8.raw = new Map(splitHands(a.raw || '').map(t => [t.match(/^Poker Hand #(\w+)/)?.[1], t]));
   }
   return N8.map;
 }
-function n8Tag(key) {
-  const x = n8AtlasMap().get(key); if (!x) return '';
-  return `<button class="btn sm" data-scene="${esc(x.at)}" title="${esc(x.title)}" ${x.v === '打錯' ? 'style="border-color:#c0566a"' : ''}>場景 ${x.n}｜${esc(x.v)}</button>`;
+/* 找一手牌：牌譜庫有就用，沒有（較早的手）就從原文解析 */
+function n8FindHand(key) {
+  const h = S.hands.find(x => x.key === key); if (h) return h;
+  n8AtlasMap(); const t = N8.raw?.get(key); return t ? parseHand(t, '抓漏洞') : null;
 }
-function n8BindTags(el) { $$('[data-scene]', el).forEach(b => b.onclick = e => { e.stopPropagation(); go('scenes', { at: b.dataset.scene }); }); }
-
-PAGES.scenes = {
-  render(m, arg) {
-    const a = S.settings.n8atlas;
-    if (!a) {
-      m.innerHTML = `<h1>場景復盤</h1><div class="notice info">${n8On() ? '還沒有讀到整理好的復盤，讀到就會出現在這裡。' : '先到「牌譜庫」接上鑰匙，整理好的復盤就會自動出現在這裡。'}</div>
-        <div class="row"><button class="btn pri" onclick="go('hands')">到牌譜庫</button> <span class="small muted" id="n8Msg">${esc(N8.msg)}</span></div>`;
-      n8Check(); return;
-    }
-    if (N8.urlSha !== a.sha) {
-      if (N8.url) URL.revokeObjectURL(N8.url);
-      // 「送給 Claude」只有在 Claude 裡開才能用，這裡收起來，留「複製」
-      N8.url = URL.createObjectURL(new Blob([a.html.replace('</head>', '<style>.qa{grid-template-columns:1fr}.qa [data-send]{display:none}</style></head>')], { type: 'text/html;charset=utf-8' })); N8.urlSha = a.sha;
-      N8.pos = (N8.pos || '').split('/')[0]; // 換新版後第幾手可能變了，只回到原本的場景
-    }
-    const f = document.createElement('iframe');
-    f.title = '場景復盤'; f.className = 'scene-frame'; f.allow = 'clipboard-write';
-    f.src = N8.url + '#' + (arg?.at || N8.pos || 'home');
-    f.onload = () => { try { const w = f.contentWindow; w.document.documentElement.dataset.theme = document.documentElement.dataset.light ? 'light' : 'dark';
-      w.document.documentElement.style.setProperty('--bg', getComputedStyle(document.documentElement).getPropertyValue('--bg'));
-      w.addEventListener('hashchange', () => { N8.pos = w.location.hash.slice(1); }); N8.pos = w.location.hash.slice(1); } catch {} };
-    m.append(f);
-    const fit = () => { if (f.isConnected) f.style.height = Math.max(420, innerHeight - (innerWidth <= 1000 ? $('.side').offsetHeight : 0)) + 'px'; else removeEventListener('resize', fit); };
-    addEventListener('resize', fit); fit(); n8Check();
-  }
-};
 
 /* 牌譜庫開著就重畫，保留捲動位置；正在打字篩選時不打斷 */
 function n8Redraw() {
-  if (current !== 'hands') return;
-  if (/^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '')) return n8Status(N8.msg + '，點一下「牌譜庫」就會顯示');
-  const y = window.scrollY; go('hands'); window.scrollTo(0, y);
+  if (!['hands', 'leaks'].includes(current)) return;
+  if (/^(INPUT|SELECT)$/.test(document.activeElement?.tagName || '')) return n8Status(N8.msg + '，再點一下這頁就會顯示');
+  const y = window.scrollY; go(current, PAGES[current].arg); window.scrollTo(0, y);
 }
 function n8Status(t, bad) {
   N8.msg = t; N8.bad = !!bad;
@@ -195,4 +169,4 @@ function n8Bind() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') n8Check(); });
 window.addEventListener('online', () => n8Check());
-setInterval(() => { if (['hands', 'scenes'].includes(current) && document.visibilityState === 'visible') n8Check(); }, 60000);
+setInterval(() => { if (['hands', 'leaks'].includes(current) && document.visibilityState === 'visible') n8Check(); }, 60000);

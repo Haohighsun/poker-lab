@@ -385,7 +385,13 @@ pre.md{white-space:pre-wrap;background:var(--field);border:1px solid var(--line)
   .hm-board{margin-top:4px}
 }
 .hm-res{text-align:right;line-height:1.15}.hm-res small{display:block;font-size:13px;font-weight:700;opacity:.85}
-/* 場景復盤：整頁內嵌，自己捲動 */
-main:has(>.scene-frame){padding:0}
-.scene-frame{display:block;width:100%;border:0}
+/* 抓漏洞 */
+.lk-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;color:var(--text);font:inherit;cursor:pointer}
+.lk-row:hover b{text-decoration:underline}.lk-row>span:last-child{display:grid;gap:6px}.lk-row b{font-size:16px;line-height:1.4}.lk-row .small b{font-size:inherit}
+.lk-no{font-size:20px;font-weight:800;color:var(--muted);text-align:center}
+.lk-bar{display:block;height:6px;border-radius:3px;background:var(--panel2)}.lk-bar i{display:block;height:100%;border-radius:3px;background:var(--bad)}
+.lk-hands{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.lk-hand{display:grid;gap:8px;align-content:start;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.lk-hand:hover{border-color:var(--p3)}.lk-hand .hm-top{display:flex;align-items:center;gap:10px}.lk-hand .hm-res{margin-left:auto}
+.lk-st{border-top:1px solid var(--line);padding:10px 0}.lk-st summary{cursor:pointer;line-height:1.7}
 .toast{pointer-events:none} /* 隱形時也不能擋住下面的按鈕 */

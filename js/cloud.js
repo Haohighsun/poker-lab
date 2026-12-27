@@ -127,7 +127,7 @@ function cloudStatus(t, bad) {
 document.addEventListener('DOMContentLoaded', async () => {
   for (let i = 0; i < 60 && !(typeof BUNDLE === 'undefined' || S.settings.bundleVer === BUNDLE.ver); i++) await new Promise(r => setTimeout(r, 500)); // 等內建範圍載完
   if (cloudOn()) { await cloudPull(false); if (current === 'settings') go('settings'); else if (current === 'live') PAGES.live.draw(); } else if (cloudPending()) cloudBar();
-  if (typeof n8Check === 'function') { if (['hands', 'scenes'].includes(current)) go(current); await n8Check(true); } // 鑰匙可能剛從試算表同步過來，合併完再讀牌譜
+  if (typeof n8Check === 'function') { if (['hands', 'leaks'].includes(current)) go(current); await n8Check(true); } // 鑰匙可能剛從試算表同步過來，合併完再讀牌譜
 });
 document.addEventListener('visibilitychange', () => { if (!cloudOn()) return;
   if (document.visibilityState === 'hidden') { if (cloudPending() && !CLOUD.busy) cloudPush(false); }
