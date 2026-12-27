@@ -65,7 +65,7 @@ async function n8Load() {
     const all = await n8Heads(repo, token, [...new Set([...N8_BRANCHES, ...N8_ATLAS_BRANCHES])]);
     const heads = Object.fromEntries(N8_BRANCHES.filter(b => all[b]).map(b => [b, all[b]]));
     if (!Object.keys(heads).length) throw new Error('這把鑰匙看不到放牌譜的私人庫');
-    const mark = JSON.stringify([all, since]);
+    const mark = JSON.stringify([2, all, since]); // 2＝加上場景復盤的版本，舊紀錄會重查一次
     if (seen.mark !== mark) {
       const files = new Map();
       for (const sha of new Set(Object.values(heads))) for (const f of await n8Files(repo, sha, token)) if (f.month >= since) files.set(f.sha, f);
