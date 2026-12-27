@@ -33,6 +33,7 @@ PAGES.hands = {
     m.innerHTML = `
       <h1>牌譜庫</h1>
       <p class="sub">選擇 N8 / GG 匯出的手牌歷史資料夾或 <code>.txt</code> 文字牌譜檔。<b>只讀取，不會修改或搬動原檔</b>；解析結果存在這個瀏覽器。</p>
+      ${typeof n8CardHTML === 'function' ? n8CardHTML() : ''}
       <div class="card row">
         <label class="btn pri">選擇牌譜資料夾<input type="file" id="hDir" webkitdirectory multiple hidden></label>
         <label class="btn">或選幾個 .txt 檔<input type="file" id="hFiles" accept=".txt" multiple hidden></label>
@@ -58,8 +59,9 @@ PAGES.hands = {
     const load = async files => { $('#hMsg').textContent = '讀取中…'; const r = await readHandFiles(files); toast(`新增 ${r.added} 手（讀 ${r.files} 個 txt${r.bad ? `，${r.bad} 手無法解析` : ''}）`); go('hands'); };
     $('#hDir').onchange = e => load(e.target.files);
     $('#hFiles').onchange = e => load(e.target.files);
+    if (typeof n8Bind === 'function') { n8Bind(); n8Check(); }
     if (!all.length) return;
-    $('#hClear').onclick = async () => { if (confirm(`清空 ${all.length} 手解析結果？（原始 txt 不受影響，可重新載入）`)) { await DB.clear('hands'); S.hands = []; go('hands'); } };
+    $('#hClear').onclick = async () => { if (confirm(`清空 ${all.length} 手解析結果？（原始 txt 不受影響，可重新載入；自動讀取的最近幾個月會再讀回來）`)) { await DB.clear('hands'); S.hands = []; await setSetting('n8seen', null); go('hands'); } };
     this.top();
     ['#hfFormat', '#hfPos', '#hfSpot', '#hfHand', '#hfMin', '#hfSort', '#hfFlop'].forEach(id => { $(id).oninput = () => this.list(); });
     $('#hfFormat').value = HF.format; $('#hfPos').value = HF.pos; $('#hfSpot').value = HF.spot; $('#hfHand').value = HF.hand; $('#hfMin').value = HF.min; $('#hfSort').value = HF.sort; $('#hfFlop').checked = HF.flop;

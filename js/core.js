@@ -135,6 +135,6 @@ async function boot() {
   $('#storeMode').textContent = DB.mode();
   let start = 'home'; try { start = localStorage.getItem('hps-page') || 'home'; } catch {}
   go(PAGES[start] ? start : 'home');
-  if (window.__gatePull && typeof cloudPull === 'function') { window.__gatePull = false; await cloudPull(true); go(current); } // 新裝置登入後自動拉同步資料
+  if (window.__gatePull && typeof cloudPull === 'function') { window.__gatePull = false; await cloudPull(true); go(current); if (typeof n8Check === 'function') n8Check(true); } // 新裝置登入後自動拉同步資料
 }
 document.addEventListener('DOMContentLoaded', boot);
