@@ -61,7 +61,7 @@ PAGES.hands = {
     $('#hFiles').onchange = e => load(e.target.files);
     if (typeof n8Bind === 'function') { n8Bind(); n8Check(); }
     if (!all.length) return;
-    $('#hClear').onclick = async () => { if (confirm(`清空 ${all.length} 手解析結果？（原始 txt 不受影響，可重新載入；自動讀取的最近幾個月會再讀回來）`)) { await DB.clear('hands'); S.hands = []; await setSetting('n8seen', null); go('hands'); } };
+    $('#hClear').onclick = async () => { if (confirm(`清空 ${all.length} 手解析結果？（原始 txt 不受影響，可重新載入；自動讀取的最近幾個月會再讀回來）`)) { if (typeof N8 !== 'undefined' && N8.busy) await N8.busy; /* 等自動讀取告一段落再清，否則它會把清掉的檔記成讀過 */ await DB.clear('hands'); S.hands = []; await setSetting('n8seen', null); go('hands'); } };
     this.top();
     ['#hfFormat', '#hfPos', '#hfSpot', '#hfHand', '#hfMin', '#hfSort', '#hfFlop'].forEach(id => { $(id).oninput = () => this.list(); });
     $('#hfFormat').value = HF.format; $('#hfPos').value = HF.pos; $('#hfSpot').value = HF.spot; $('#hfHand').value = HF.hand; $('#hfMin').value = HF.min; $('#hfSort').value = HF.sort; $('#hfFlop').checked = HF.flop;
